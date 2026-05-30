@@ -1,5 +1,5 @@
 
-import { CACHE_PATH } from "./backend-config.ts"
+import { CACHE_PATH } from "./config.ts"
 import { getMatches } from "./search.ts"
 
 const PERF_PATH = "./perf"

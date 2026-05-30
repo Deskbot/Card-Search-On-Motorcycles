@@ -27,3 +27,4 @@
 - Comment main code blocks and non-obvious functions
 - Prefer parentheses around lambda arguments, except when there is a single argument and the body is not a block.
 - Prefer undefined over null.
+- 2 space indents

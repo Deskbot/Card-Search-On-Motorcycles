@@ -1,4 +1,4 @@
-import { CACHE_FILE, CACHE_MAX_AGE_MS, INDEX_CACHE_FILE, INDEX_CACHE_GZIP } from "./backend-config.ts";
+import { CACHE_FILE, CACHE_MAX_AGE_MS, INDEX_CACHE_FILE, INDEX_CACHE_GZIP } from "./config.ts";
 import { fetchCardData } from "./data.ts";
 import { IndexFile, SerializableCardInfo } from "./indexing.ts";
 

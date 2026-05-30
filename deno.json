@@ -1,9 +1,12 @@
 {
   "name": "card-search-on-motorcycles",
+  "version": "0.0.0",
   "compilerOptions": {
     "lib": ["deno.worker"]
   },
+  "exports": "./src/exports.ts",
   "imports": {
+    "@deno/dnt": "jsr:@deno/dnt@^0.42.3",
     "@std/assert": "jsr:@std/assert@^1.0.19",
     "runtypes": "npm:runtypes@^7.0.4"
   },
@@ -11,7 +14,8 @@
     "semiColons": false
   },
   "tasks": {
-    "test": "deno test --parallel",
-    "start": "deno run --allow-read --allow-net main.ts"
+    "publish-npm": "deno run -A ./scripts/buildNpm.ts && npm publish --prefix npm",
+    "cli": "deno run --allow-read --allow-net main.ts",
+    "test": "deno test --parallel"
   }
 }
