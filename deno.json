@@ -1,4 +1,5 @@
 {
+  "name": "card-search-on-motorcycles",
   "compilerOptions": {
     "lib": ["deno.worker"]
   },
