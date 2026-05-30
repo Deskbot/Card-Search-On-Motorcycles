@@ -1,0 +1,28 @@
+{
+    "cSpell.words": [
+        "Judgment",
+        "NGRAM",
+        "ngrams",
+        "strs",
+        "ngram",
+        "ngrams",
+        "runtypes",
+        "synchro",
+        "wordise",
+        "yugioh"
+    ],
+    "deno.codeLens.test": true,
+    "deno.enable": true,
+    "deno.testing.args": [
+        "--no-check",
+        "--allow-net",
+        "--allow-read",
+        "--allow-write",
+    ],
+    "deno.codeLens.testArgs": [
+        "--no-check",
+        "--allow-net",
+        "--allow-read",
+        "--allow-write",
+    ],
+}

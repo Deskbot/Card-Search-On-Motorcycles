@@ -1,0 +1,16 @@
+{
+  "compilerOptions": {
+    "lib": ["deno.worker"]
+  },
+  "imports": {
+    "@std/assert": "jsr:@std/assert@^1.0.19",
+    "runtypes": "npm:runtypes@^7.0.4"
+  },
+  "fmt": {
+    "semiColons": false
+  },
+  "tasks": {
+    "test": "deno test --parallel",
+    "start": "deno run --allow-read --allow-net main.ts"
+  }
+}

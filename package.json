@@ -1,0 +1,10 @@
+{
+  "private": true,
+  "name": "yugioh-search",
+  "version": "0.0.0",
+  "type": "module",
+  "main": "exports.ts",
+  "dependencies": {
+    "runtypes": "^7.0.4"
+  }
+}
