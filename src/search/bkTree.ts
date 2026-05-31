@@ -1,4 +1,4 @@
-import { shuffle } from "./array.ts"
+import { shuffle } from "../util/array.ts"
 import { boundedLevenshtein, levenshtein } from "./text.ts"
 
 export type BKTreeNode = {
@@ -61,12 +61,19 @@ function insertBKTree(tree: BKTree, word: string): void {
       node = child
       continue
     }
-    node.children.set(distance, { word, children: new Map<number, BKTreeNode>() })
+    node.children.set(distance, {
+      word,
+      children: new Map<number, BKTreeNode>(),
+    })
     break
   }
 }
 
-export function searchBKTree(tree: BKTree, term: string, maxDistance: number): { word: string; distance: number }[] {
+export function searchBKTree(
+  tree: BKTree,
+  term: string,
+  maxDistance: number,
+): { word: string; distance: number }[] {
   const results: { word: string; distance: number }[] = []
   if (!tree.root) {
     return []
@@ -85,7 +92,10 @@ export function searchBKTree(tree: BKTree, term: string, maxDistance: number): {
     }
 
     for (const [childDistance, childNode] of node.children) {
-      if (childDistance >= distance - maxDistance && childDistance <= distance + maxDistance) {
+      if (
+        childDistance >= distance - maxDistance &&
+        childDistance <= distance + maxDistance
+      ) {
         nodes.push(childNode)
       }
     }

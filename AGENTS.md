@@ -22,9 +22,11 @@
 
 ## Code Style
 
+- Don't run `deno fmt`
 - No semicolons unless needed to disambiguate
 - Double quotes preferred
 - Comment main code blocks and non-obvious functions
 - Prefer parentheses around lambda arguments, except when there is a single argument and the body is not a block.
 - Prefer undefined over null.
 - 2 space indents
+- Prefer conjunctions at the start of a line when an expression is broken over multiple lines

@@ -1,13 +1,15 @@
-import { loadCardIndex } from "./indexing.ts"
-import { debugInfoToString, findMatches } from "./search.ts"
+import { loadCardIndex } from "./backend.ts"
+import { fetchCardData } from "./data/mod.ts"
+import { debugInfoToString, findMatches } from "./search/search.ts"
+import { CLI_CACHE_FILE, CLI_INDEX_CACHE_FILE, CLI_INDEX_CACHE_GZIP } from "./testing-config.ts"
 
-export const CTRL_C = 3
-export const ENTER = 13
-export const LINE_FEED = 10
-export const BACKSPACE = 8
-export const DELETE = 127
-export const PRINTABLE_START = 32
-export const PRINTABLE_END = 126
+const CTRL_C = 3
+const ENTER = 13
+const LINE_FEED = 10
+const BACKSPACE = 8
+const DELETE = 127
+const PRINTABLE_START = 32
+const PRINTABLE_END = 126
 
 const encoder = new TextEncoder()
 const ANSI_CLEAR_SCREEN = "\x1b[2J"
@@ -68,7 +70,15 @@ async function render(query: string) {
   if (query === "") {
     lines.push("Type to search card names. Press Ctrl+C to exit.")
   } else {
-    const { results, debug } = findMatches(query, await loadCardIndex())
+    const { results, debug } = findMatches(
+      query,
+      await loadCardIndex({
+        cardDataCacheFile: CLI_CACHE_FILE,
+        indexCacheFile: CLI_INDEX_CACHE_FILE,
+        indexGzipCacheFile: CLI_INDEX_CACHE_GZIP,
+        fetchCards: fetchCardData,
+      }),
+    )
 
     if (results.length === 0) {
       lines.push("No matches found.")

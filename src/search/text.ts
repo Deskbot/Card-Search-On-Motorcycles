@@ -1,4 +1,3 @@
-
 export function levenshtein(a: string, b: string): number {
   const matrix: number[][] = new Array(a.length + 1)
   for (let i = 0; i <= a.length; i++) {

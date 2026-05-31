@@ -1,13 +1,20 @@
 #! /usr/bin/env -S deno -A
 
-import { build, emptyDir } from "@deno/dnt";
+import { build, emptyDir } from "@deno/dnt"
 
 await emptyDir("./npm")
 
-const denoConfig = JSON.parse(await Deno.readTextFile("deno.json")) as { version: string }
+const denoConfig = JSON.parse(await Deno.readTextFile("deno.json")) as {
+  version: string
+}
 
 await build({
-  entryPoints: ["./src/exports.ts"],
+  entryPoints: [
+    { name: ".", path: "./src/exports.ts" },
+    { name: "./backend", path: "./src/backend.ts" },
+    { name: "./yugioh", path: "./src/yugioh.ts" },
+    { name: "./cli", path: "./src/cli.ts" },
+  ],
   outDir: "./npm",
   package: {
     name: "card-search-on-motorcycles",

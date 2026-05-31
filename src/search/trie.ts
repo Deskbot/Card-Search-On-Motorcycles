@@ -1,4 +1,3 @@
-
 export type TrieNode = {
   word?: string
   children: Record<string, TrieNode>

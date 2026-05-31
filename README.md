@@ -1,11 +1,13 @@
 # Card Search On Motorcycles
 
-Fast Yu-Gi-Oh card name search.
+Fast generic card-name search, originally built for Yu-Gi-Oh.
 
 ## What it does
 
-* Builds a search index for card names, which allows for fuzzy matching.
-* Returns ranked list of card matches for interactive or programmatic search
+- Builds a fuzzy search index for card names.
+- Runs browser-safe searches against a prebuilt index.
+- Offers backend helpers for fetching, building, saving, and loading indexes.
+- Preserves extra fields on your own card types through indexing and search results.
 
 ## Install
 
@@ -19,14 +21,49 @@ or
 deno add jsr:card-search-on-motorcycles
 ```
 
-## Basic usage
+## Browser-safe search
+
+Use the root export when you already have card records or a serialized index.
 
 ```ts
-import { getMatches } from "card-search-on-motorcycles"
+import { buildCardIndex, findMatches, prepareSearchableCard } from "card-search-on-motorcycles"
 
-const matches = await getMatches("dark magician")
-console.log(matches.map(card => card.name))
+const cards = [
+  prepareSearchableCard({
+    id: 1,
+    name: "Dark Magician",
+    archetype: "Dark Magician",
+  }),
+]
+
+const index = buildCardIndex(cards)
+const { results } = findMatches("dark magician", index)
+
+console.log(results[0].archetype)
 ```
+
+## Backend caching
+
+Caching is opt-in. If you do not pass cache paths, the library will not read or write cache files.
+
+```ts
+import { loadCardIndex } from "card-search-on-motorcycles/backend"
+import { fetchCardData } from "card-search-on-motorcycles/yugioh"
+
+const index = await loadCardIndex({
+  fetchCards: fetchCardData,
+  cardDataCacheFile: "./cache/cards.json",
+  indexCacheFile: "./cache/index.json",
+  indexGzipCacheFile: "./cache/index.json.gz",
+})
+```
+
+## Entry points
+
+- `card-search-on-motorcycles` exports browser-safe indexing, serialization, and search APIs.
+- `card-search-on-motorcycles/backend` exports Deno file-cache helpers.
+- `card-search-on-motorcycles/yugioh` exports YGOPRODeck fetching and mapping helpers.
+- `card-search-on-motorcycles/cli` exports the interactive CLI script.
 
 ## Development
 
@@ -34,11 +71,12 @@ Install Deno.
 
 ### Run tests
 
-From the repository root:
-
 ```sh
-deno test --parallel
+deno test --parallel --allow-read --allow-write --allow-net
 ```
+
+The real Yu-Gi-Oh search tests use the explicit test cache under `/tmp/ytdb-cache`. If that cache is missing, tests fetch data
+from YGOPRODeck.
 
 ### CLI Tool
 

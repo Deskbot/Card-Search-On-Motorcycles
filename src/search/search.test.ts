@@ -1,9 +1,38 @@
 import { assert, assertEquals, assertNotEquals } from "@std/assert"
-import { CACHE_PATH } from "./config.ts"
-import { getMatches } from "./search.ts"
+import { loadCardIndex } from "../data/cache.ts"
+import { YuGiOhCardInfo, fetchCardData } from "../data/data.ts"
+import { CLI_CACHE_FILE, CLI_INDEX_CACHE_FILE, CLI_INDEX_CACHE_GZIP } from "../testing-config.ts"
+import { Index } from "./indexing.ts"
+import { debugInfoToString, findMatches } from "./search.ts"
 
 const debug = true
-Deno.mkdirSync(CACHE_PATH, { recursive: true })
+
+let testIndex: Promise<Index<YuGiOhCardInfo>> | undefined
+
+function loadTestIndex(): Promise<Index<YuGiOhCardInfo>> {
+  testIndex ??= loadCardIndex({
+    cardDataCacheFile: CLI_CACHE_FILE,
+    indexCacheFile: CLI_INDEX_CACHE_FILE,
+    indexGzipCacheFile: CLI_INDEX_CACHE_GZIP,
+    fetchCards: fetchCardData,
+  })
+  return testIndex
+}
+
+async function getMatches(
+  query: string,
+  showDebug = false,
+): Promise<YuGiOhCardInfo[]> {
+  const matches = findMatches(query, await loadTestIndex())
+
+  if (showDebug) {
+    console.info("Debug Info:", matches.debug.query)
+    console.info(debugInfoToString(matches.debug))
+    console.info("")
+  }
+
+  return matches.results
+}
 
 Deno.test(async function wholeName() {
   assertEquals((await getMatches("Dark Magician", debug))[0].name, "Dark Magician")
@@ -18,7 +47,7 @@ Deno.test(async function normalisation() {
 
 Deno.test(async function nonAscii() {
   const resultNames = (await getMatches("ur", debug))
-    .map(card => card.name)
+    .map((card) => card.name)
 
   assert(resultNames.includes("Beast Machine King Barbaros Ür"))
   assert(resultNames.includes("Machine Lord Ur"))
@@ -94,9 +123,9 @@ Deno.test(async function partialWord_dandy() {
 Deno.test(async function partialWordMatchOrder() {
   const results = await getMatches("breed", debug)
 
-  const crossBreedI = results.findIndex(card => card.name === "Cross Breed")
-  const jamI        = results.findIndex(card => card.name === "Jam Breeding Machine")
-  const greedI      = results.findIndex(card => card.name === "Greed") // or anything like that
+  const crossBreedI = results.findIndex((card) => card.name === "Cross Breed")
+  const jamI = results.findIndex((card) => card.name === "Jam Breeding Machine")
+  const greedI = results.findIndex((card) => card.name === "Greed") // or anything like that
 
   assertNotEquals(crossBreedI, -1)
   assertNotEquals(jamI, -1)
@@ -107,7 +136,7 @@ Deno.test(async function partialWordMatchOrder() {
 })
 
 Deno.test(async function fuzzyOneWord() {
-  const oneWord = (await getMatches("bred", debug))
+  const oneWord = await getMatches("bred", debug)
   const oneWordNames = oneWord.map(card => card.name)
 
   const crossBreedI = oneWordNames.indexOf("Cross Breed")
@@ -198,27 +227,27 @@ Deno.test(async function hyphens_d_boyz() {
 })
 
 Deno.test(async function hyphens_refusion_hyphenated() {
-  const refusionWithHyphenResults = (await getMatches("re-fusion", debug))
+  const refusionWithHyphenResults = await getMatches("re-fusion", debug)
   assertEquals(refusionWithHyphenResults[0].name, "Re-Fusion")
 })
 Deno.test(async function hyphens_refusion() {
-  const refusionResults = (await getMatches("refusion", debug))
+  const refusionResults = await getMatches("refusion", debug)
   assertEquals(refusionResults[0].name, "Re-Fusion")
 })
 Deno.test(async function hyphens_re_fusion() {
-  const refusionResults = (await getMatches("re fusion", debug))
+  const refusionResults = await getMatches("re fusion", debug)
   assertEquals(refusionResults[0].name, "Re-Fusion")
 })
 
 Deno.test(async function hyphens_hard_zeromax_hyphenated() {
-  const zeromaxWithHyphenResults = (await getMatches("zero-max", debug))
+  const zeromaxWithHyphenResults = await getMatches("zero-max", debug)
   assertEquals(zeromaxWithHyphenResults[0].name, "ZERO-MAX")
 })
 Deno.test(async function hyphens_hard_zeromax() {
-  const zeromaxResults = (await getMatches("zeromax", debug))
+  const zeromaxResults = await getMatches("zeromax", debug)
   assertEquals(zeromaxResults[0].name, "ZERO-MAX")
 })
 Deno.test(async function hyphens_hard_zero_max() {
-  const zeromaxResults = (await getMatches("zero_max", debug))
+  const zeromaxResults = await getMatches("zero_max", debug)
   assertEquals(zeromaxResults[0].name, "ZERO-MAX")
 })
