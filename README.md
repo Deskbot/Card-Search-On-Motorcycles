@@ -30,12 +30,22 @@ console.log(matches.map(card => card.name))
 
 ## Development
 
+Install Deno.
+
 ### Run tests
 
 From the repository root:
 
-```bash
+```sh
 deno test --parallel
+```
+
+### CLI Tool
+
+Use this for playing around with the search.
+
+```sh
+./scripts/cli.sh
 ```
 
 ### Publish
