@@ -1,10 +1,10 @@
 import { buildCardIndex, Index, IndexFile, indexFileToIndex, indexToFile } from "../search/indexing.ts"
-import { SearchableCard, SerializableSearchableCard } from "./types.ts"
+import { Searchable, SerializableSearchableCard } from "../search/types.ts"
 
 export const DEFAULT_CACHE_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000 // 7 days
 export const INDEX_CACHE_VERSION = 2
 
-export type CardCacheFile<TCard extends SearchableCard = SearchableCard> = {
+export type CardCacheFile<TCard extends Searchable = Searchable> = {
   fetchedAt: string
   cards: SerializableSearchableCard<TCard>[]
 }
@@ -13,14 +13,14 @@ export type CacheReadOptions = {
   maxAgeMs?: number
 }
 
-export type LoadCardDataOptions<TCard extends SearchableCard> =
+export type LoadCardDataOptions<TCard extends Searchable> =
   & CacheReadOptions
   & {
     cacheFile?: string
     fetchCards: () => Promise<TCard[]>
   }
 
-export type LoadCardIndexOptions<TCard extends SearchableCard> =
+export type LoadCardIndexOptions<TCard extends Searchable> =
   & CacheReadOptions
   & {
     cards?: TCard[]
@@ -30,7 +30,7 @@ export type LoadCardIndexOptions<TCard extends SearchableCard> =
     indexGzipCacheFile?: string
   }
 
-export async function loadCardData<TCard extends SearchableCard>(
+export async function loadCardData<TCard extends Searchable>(
   options: LoadCardDataOptions<TCard>,
 ): Promise<TCard[]> {
   if (options.cacheFile !== undefined) {
@@ -56,7 +56,7 @@ export async function loadCardData<TCard extends SearchableCard>(
   return cards
 }
 
-export async function loadCardIndex<TCard extends SearchableCard>(
+export async function loadCardIndex<TCard extends Searchable>(
   options: LoadCardIndexOptions<TCard>,
 ): Promise<Index<TCard>> {
   if (options.indexCacheFile !== undefined) {
@@ -83,7 +83,7 @@ export async function loadCardIndex<TCard extends SearchableCard>(
   return index
 }
 
-export async function readCache<TCard extends SearchableCard>(
+export async function readCache<TCard extends Searchable>(
   filePath: string,
   options: CacheReadOptions = {},
 ): Promise<CardCacheFile<TCard> | undefined> {
@@ -104,7 +104,7 @@ export async function readCache<TCard extends SearchableCard>(
   return cache
 }
 
-export async function writeCache<TCard extends SearchableCard>(
+export async function writeCache<TCard extends Searchable>(
   filePath: string,
   cache: CardCacheFile<TCard>,
 ): Promise<void> {
@@ -112,7 +112,7 @@ export async function writeCache<TCard extends SearchableCard>(
   await Deno.writeTextFile(filePath, JSON.stringify(cache))
 }
 
-export async function readIndexCache<TCard extends SearchableCard>(
+export async function readIndexCache<TCard extends Searchable>(
   filePath: string,
   options: CacheReadOptions = {},
 ): Promise<IndexFile<TCard> | undefined> {
@@ -149,7 +149,7 @@ export async function readIndexCache<TCard extends SearchableCard>(
   return cache
 }
 
-export async function writeIndexCache<TCard extends SearchableCard>(
+export async function writeIndexCache<TCard extends Searchable>(
   filePath: string,
   cache: IndexFile<TCard>,
 ): Promise<void> {
@@ -157,7 +157,7 @@ export async function writeIndexCache<TCard extends SearchableCard>(
   await Deno.writeTextFile(filePath, JSON.stringify(cache))
 }
 
-export async function writeIndexCacheGzip<TCard extends SearchableCard>(
+export async function writeIndexCacheGzip<TCard extends Searchable>(
   filePath: string,
   cache: IndexFile<TCard>,
 ): Promise<void> {
@@ -181,7 +181,7 @@ export async function readIndexCacheGzip(
   return file.readable
 }
 
-async function loadCardsForIndex<TCard extends SearchableCard>(
+async function loadCardsForIndex<TCard extends Searchable>(
   options: LoadCardIndexOptions<TCard>,
 ): Promise<TCard[]> {
   if (options.fetchCards === undefined) {

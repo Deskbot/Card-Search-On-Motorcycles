@@ -1,4 +1,3 @@
-import { SearchableCard } from "../data/types.ts"
 import { searchBKTree } from "./bkTree.ts"
 import { Index } from "./indexing.ts"
 import { knownInitials } from "./initials.ts"
@@ -6,6 +5,7 @@ import { generateNgrams } from "./ngrams.ts"
 import { MAX_BK_DISTANCE, MIN_INITIALS_LENGTH, NGRAM_SIZE, RESULTS_LIMIT } from "./search-config.ts"
 import { boundedLevenshtein, normalise, tokenise } from "./text.ts"
 import { searchTrie } from "./trie.ts"
+import { Searchable } from "./types.ts"
 
 export type SearchDebugInfo = {
   query: string
@@ -41,7 +41,7 @@ export function debugInfoToString(info: SearchDebugInfo): string {
   return rows.join("\n")
 }
 
-export function findMatches<TCard extends SearchableCard>(
+export function findMatches<TCard extends Searchable>(
   query: string,
   index: Index<TCard>,
 ): { results: TCard[]; debug: SearchDebugInfo } {
@@ -227,7 +227,7 @@ function bkQuality(queryWord: string, foundWord: string, distance: number) {
   return 1 - distance / Math.max(queryWord.length, foundWord.length)
 }
 
-function buildNgramCandidates<TCard extends SearchableCard>(
+function buildNgramCandidates<TCard extends Searchable>(
   query: string,
   ngrams: Map<string, TCard[]>,
   resultSet: Set<number>,
@@ -262,7 +262,7 @@ function buildNgramCandidates<TCard extends SearchableCard>(
     )
 }
 
-type FuzzyCardScores<TCard extends SearchableCard> = {
+type FuzzyCardScores<TCard extends Searchable> = {
   card: TCard
   overlapTotal: number
   orderedQuality: number
@@ -270,7 +270,7 @@ type FuzzyCardScores<TCard extends SearchableCard> = {
   bkQuality: number
 }
 
-function fuzzySort<TCard extends SearchableCard>(
+function fuzzySort<TCard extends Searchable>(
   items: FuzzyCardScores<TCard>[],
   queryWords: string[],
 ): TCard[] {
@@ -315,7 +315,7 @@ function fuzzySort<TCard extends SearchableCard>(
 }
 
 function orderedMatchQuality(
-  card: SearchableCard,
+  card: Searchable,
   queryWords: string[],
 ): number {
   const nameWords = normalise(card.name.replace(/-/g, " "))

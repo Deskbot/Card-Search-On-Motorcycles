@@ -1,12 +1,12 @@
 // do not rename this file to index.ts
 
-import { SearchableCard, SerializableSearchableCard } from "../data/types.ts"
 import { BKTree, BKTreeNode, buildBKTree } from "./bkTree.ts"
 import { generateNgrams } from "./ngrams.ts"
 import { NGRAM_SIZE } from "./search-config.ts"
 import { buildTrie, Trie } from "./trie.ts"
+import { Searchable, SerializableSearchableCard } from "./types.ts"
 
-export type IndexFile<TCard extends SearchableCard = SearchableCard> = {
+export type IndexFile<TCard extends Searchable = Searchable> = {
   version: 2
   fetchedAt: string
   exact: Record<string, number[]>
@@ -18,7 +18,7 @@ export type IndexFile<TCard extends SearchableCard = SearchableCard> = {
   cards: SerializableSearchableCard<TCard>[]
 }
 
-export type Index<TCard extends SearchableCard = SearchableCard> = {
+export type Index<TCard extends Searchable = Searchable> = {
   exact: Map<string, TCard[]>
   initials: Map<string, TCard[]>
   words: Map<string, TCard[]>
@@ -37,7 +37,7 @@ type SerializableBKTreeNode = {
   children: Record<number, SerializableBKTreeNode>
 }
 
-export function buildCardIndex<TCard extends SearchableCard>(
+export function buildCardIndex<TCard extends Searchable>(
   cardsData: Iterable<TCard>,
 ): Index<TCard> {
   const exact = new Map<string, TCard[]>()
@@ -87,9 +87,7 @@ export function buildCardIndex<TCard extends SearchableCard>(
   }
 }
 
-export function indexToFile<TCard extends SearchableCard>(
-  index: Index<TCard>,
-): IndexFile<TCard> {
+export function indexToFile<TCard extends Searchable>(index: Index<TCard>): IndexFile<TCard> {
   const { exact, initials, words, ngrams, cards } = index
 
   const cardsSerializable = cards.map(serializeCardInfo)
@@ -138,7 +136,7 @@ export function indexToFile<TCard extends SearchableCard>(
   }
 }
 
-export function indexFileToIndex<TCard extends SearchableCard>(
+export function indexFileToIndex<TCard extends Searchable>(
   indexCache: IndexFile<TCard>,
 ): Index<TCard> {
   const cards = indexCache.cards.map(deserializeCardInfo)
@@ -200,7 +198,7 @@ export function deserializeBKTree(tree: SerializableBKTree): BKTree {
   return { root: tree.root === null ? null : deserializeNode(tree.root) }
 }
 
-export function serializeCardInfo<TCard extends SearchableCard>(
+export function serializeCardInfo<TCard extends Searchable>(
   card: TCard,
 ): SerializableSearchableCard<TCard> {
   return {
@@ -209,7 +207,7 @@ export function serializeCardInfo<TCard extends SearchableCard>(
   }
 }
 
-export function deserializeCardInfo<TCard extends SearchableCard>(
+export function deserializeCardInfo<TCard extends Searchable>(
   card: SerializableSearchableCard<TCard>,
 ): TCard {
   return {

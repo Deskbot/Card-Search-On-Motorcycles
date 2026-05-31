@@ -1,6 +1,6 @@
-import { initialise, normalise, tokenise } from "../search/text.ts"
+import { initialise, normalise, tokenise } from "./text.ts"
 
-export type SearchableCard = {
+export type Searchable = {
   id: number
   name: string
   norm: string
@@ -13,22 +13,17 @@ export type SearchableCard = {
   wordCount: number
 }
 
-export type SerializableSearchableCard<TCard extends SearchableCard> =
+export type SerializableSearchableCard<TCard extends Searchable> =
   & Omit<TCard, "words">
   & {
     words: string[]
   }
 
-export function prepareSearchableCard<TCard extends { id: number; name: string }>(card: TCard,)
-  : TCard & SearchableCard
-{
-  const name = card.name.trim()
-  const id = card.id
+export function newSearchable(id: number, name: string): Searchable {
+  name = name.trim()
 
   if (name.length === 0) {
-    throw new Error(
-      `Invalid card data: expected ${card.name} to be non-empty string.`,
-    )
+    throw new Error(`Invalid card data: expected ${name} to be non-empty string.`)
   }
 
   if (!Number.isFinite(id)) {
@@ -41,7 +36,6 @@ export function prepareSearchableCard<TCard extends { id: number; name: string }
   const words = new Set(tokenise(name))
 
   return {
-    ...card,
     id,
     name,
     norm,
