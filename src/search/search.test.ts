@@ -105,6 +105,12 @@ Deno.test(async function wordOverlaps_orderMatters_prefix_whole_2() {
   assertEquals(twoWords[0].name, "Hero Heart")
 })
 
+Deno.test(async function wordOverlaps_orderMatters_levenshtein_whole() {
+  // typoed with an extra d at the end
+  const twoWords = await getMatches("reinforced truth", debug)
+  assertEquals(twoWords[0].name, "Reinforce Truth")
+})
+
 Deno.test(async function wordOverlaps_orderMatters_prefix_prefix() {
   const twoWords = await getMatches("dar adv", debug)
   assertEquals(twoWords[0].name, "Dark Advance")
