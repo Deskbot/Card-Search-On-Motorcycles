@@ -1,4 +1,4 @@
-import { loadCardIndex } from "./backend.ts"
+import { loadCardIndex } from "./data/cache.ts"
 import { fetchCardData } from "./data/mod.ts"
 import { debugInfoToString, findMatches } from "./search/search.ts"
 import { CLI_CACHE_FILE, CLI_INDEX_CACHE_FILE, CLI_INDEX_CACHE_GZIP } from "./testing-config.ts"
