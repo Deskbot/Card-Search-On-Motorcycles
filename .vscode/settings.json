@@ -26,5 +26,6 @@
     "--allow-write"
   ],
   "js/ts.format.semicolons": "ignore",
-  "deno.lint": false
+  "deno.lint": false,
+  "editor.formatOnSave": false
 }

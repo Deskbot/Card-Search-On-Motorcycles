@@ -30,9 +30,11 @@ export type LoadCardIndexOptions<TCard extends Searchable> =
     indexGzipCacheFile?: string
   }
 
-export async function loadCardData<TCard extends Searchable>(
-  options: LoadCardDataOptions<TCard>,
-): Promise<TCard[]> {
+export async function loadCardData
+  <TCard extends Searchable>
+  (options: LoadCardDataOptions<TCard>)
+  : Promise<TCard[]>
+{
   if (options.cacheFile !== undefined) {
     const cache = await readCache<TCard>(options.cacheFile, options)
     if (cache !== undefined) {

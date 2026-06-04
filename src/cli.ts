@@ -1,6 +1,8 @@
 import { loadCardIndex } from "./data/cache.ts"
 import { fetchCardData } from "./data/mod.ts"
+import { Index } from "./search/indexing.ts"
 import { debugInfoToString, findMatches } from "./search/search.ts"
+import { Searchable } from "./search/types.ts"
 import { CLI_CACHE_FILE, CLI_INDEX_CACHE_FILE, CLI_INDEX_CACHE_GZIP } from "./testing-config.ts"
 
 const CTRL_C = 3
@@ -17,7 +19,14 @@ const ANSI_CURSOR_HOME = "\x1b[H"
 
 async function main() {
   let query = ""
-  await render(query)
+  const index = await loadCardIndex<Searchable>({
+    cardDataCacheFile: CLI_CACHE_FILE,
+    indexCacheFile: CLI_INDEX_CACHE_FILE,
+    indexGzipCacheFile: CLI_INDEX_CACHE_GZIP,
+    fetchCards: fetchCardData,
+  })
+
+  await render(query, index)
 
   // Enable raw mode so each keystroke is delivered immediately.
   Deno.stdin.setRaw(true)
@@ -49,7 +58,7 @@ async function main() {
         continue
       }
 
-      await render(query)
+      await render(query, index)
     }
   } finally {
     Deno.stdin.setRaw(false)
@@ -58,7 +67,7 @@ async function main() {
   }
 }
 
-async function render(query: string) {
+async function render(query: string, index: Index<Searchable>) {
   const lines = [
     `${ANSI_CLEAR_SCREEN}${ANSI_CURSOR_HOME}`,
     "Yu-Gi-Oh card search",
@@ -70,15 +79,7 @@ async function render(query: string) {
   if (query === "") {
     lines.push("Type to search card names. Press Ctrl+C to exit.")
   } else {
-    const { results, debug } = findMatches(
-      query,
-      await loadCardIndex({
-        cardDataCacheFile: CLI_CACHE_FILE,
-        indexCacheFile: CLI_INDEX_CACHE_FILE,
-        indexGzipCacheFile: CLI_INDEX_CACHE_GZIP,
-        fetchCards: fetchCardData,
-      }),
-    )
+    const { results, debug } = findMatches(query, index)
 
     if (results.length === 0) {
       lines.push("No matches found.")

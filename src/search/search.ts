@@ -3,7 +3,7 @@ import { Index } from "./indexing.ts"
 import { knownInitials } from "./initials.ts"
 import { generateNgrams } from "./ngrams.ts"
 import { MAX_BK_DISTANCE, MIN_INITIALS_LENGTH, NGRAM_SIZE, RESULTS_LIMIT } from "./search-config.ts"
-import { boundedLevenshtein, normalise, tokenise } from "./text.ts"
+import { normalise, tokenise } from "./text.ts"
 import { searchTrie } from "./trie.ts"
 import { Searchable } from "./types.ts"
 
@@ -120,11 +120,14 @@ export function findMatches<TCard extends Searchable>(
           orderedQuality: 0,
           prefixQuality: 0,
           bkQuality: 0,
+          orderedMatchCandidates: Array.from({ length: queryWords.length }, () => []),
+          cardWordList: [...card.words],
         })
       }
     }
 
-    for (const queryWord of queryWords) {
+    for (let queryWordIndex = 0; queryWordIndex < queryWords.length; queryWordIndex++) {
+      const queryWord = queryWords[queryWordIndex]
       /**
        * This was added to prevent a card with several similar words from being counted better.
        * This query word will only contribute to the score of a card once, starting with the higher criteria.
@@ -146,6 +149,7 @@ export function findMatches<TCard extends Searchable>(
         }
         initFuzzyResults(card)
         const scores = fuzzyResults.get(card.id)!
+        recordOrderedMatchCandidate(scores, queryWordIndex, queryWord)
         scores.overlapTotal += 1
       }
       debug.overlapsTime += performance.now() - overlapsStart
@@ -156,13 +160,17 @@ export function findMatches<TCard extends Searchable>(
       for (const word of prefixWords) {
         const cards = words.get(word) ?? []
         for (const card of cards) {
-          if (resultSet.has(card.id) || cardsAlreadyMatched.has(card.id)) {
+          if (resultSet.has(card.id)) {
+            continue
+          }
+          initFuzzyResults(card)
+          const scores = fuzzyResults.get(card.id)!
+          recordOrderedMatchCandidate(scores, queryWordIndex, word)
+          if (cardsAlreadyMatched.has(card.id)) {
             continue
           }
           cardsAlreadyMatched.add(card.id)
 
-          initFuzzyResults(card)
-          const scores = fuzzyResults.get(card.id)!
           scores.prefixQuality += queryWordLength
         }
       }
@@ -178,17 +186,25 @@ export function findMatches<TCard extends Searchable>(
       for (const { word, distance } of bkResults) {
         const cards = words.get(word) ?? []
         for (const card of cards) {
-          if (resultSet.has(card.id) || cardsAlreadyMatched.has(card.id)) {
+          if (resultSet.has(card.id)) {
+            continue
+          }
+          initFuzzyResults(card)
+          const scores = fuzzyResults.get(card.id)!
+          recordOrderedMatchCandidate(scores, queryWordIndex, word)
+          if (cardsAlreadyMatched.has(card.id)) {
             continue
           }
           cardsAlreadyMatched.add(card.id)
 
-          initFuzzyResults(card)
-          const scores = fuzzyResults.get(card.id)!
           scores.bkQuality += bkQuality(queryWord, word, distance)
         }
       }
       debug.bkTreeTime += performance.now() - bkTreeStart
+    }
+
+    for (const scores of fuzzyResults.values()) {
+      scores.orderedQuality = computeOrderedMatchScore(scores.orderedMatchCandidates)
     }
 
     // Sort fuzzy results, and add the best ones to the results.
@@ -227,6 +243,50 @@ function bkQuality(queryWord: string, foundWord: string, distance: number) {
   return 1 - distance / Math.max(queryWord.length, foundWord.length)
 }
 
+// Record a candidate match for a specific query word.
+//
+// For each card in fuzzyResults we store the indexes of card words that could
+// match the query word. This avoids re-computing similarity during sorting and
+// lets us reason about order after all fuzzy matching is complete.
+function recordOrderedMatchCandidate<TCard extends Searchable>(
+  scores: FuzzyCardScores<TCard>,
+  queryWordIndex: number,
+  cardWord: string,
+) {
+  const indexes = scores.orderedMatchCandidates[queryWordIndex]
+  for (let i = 0; i < scores.cardWordList.length; i++) {
+    if (scores.cardWordList[i] === cardWord && !indexes.includes(i)) {
+      indexes.push(i)
+    }
+  }
+}
+
+// Compute how many query words can be matched in left-to-right order.
+//
+// We greedily choose the earliest card-word position for each query word that
+// still comes after the previous chosen position. The result is a score that
+// prefers cards where the candidate matches preserve the input word order.
+function computeOrderedMatchScore(orderedMatchCandidates: number[][]): number {
+  let prevIndex = -1
+  let score = 0
+
+  for (const candidates of orderedMatchCandidates) {
+    let bestMatch = Infinity
+    for (const candidateIndex of candidates) {
+      if (candidateIndex > prevIndex && candidateIndex < bestMatch) {
+        bestMatch = candidateIndex
+      }
+    }
+    if (bestMatch === Infinity) {
+      continue
+    }
+    score += 1
+    prevIndex = bestMatch
+  }
+
+  return score
+}
+
 function buildNgramCandidates<TCard extends Searchable>(
   query: string,
   ngrams: Map<string, TCard[]>,
@@ -262,31 +322,33 @@ function buildNgramCandidates<TCard extends Searchable>(
     )
 }
 
+// Intermediate fuzzy scoring state for a candidate card.
+//
+// orderedMatchCandidates records the candidate card-word positions for each
+// query word. This is used to prefer cards whose matched words can be aligned
+// in the same left-to-right order as the input.
+//
+// cardWordList preserves the card's word order so we can compare potential
+// matches against the original card word sequence.
 type FuzzyCardScores<TCard extends Searchable> = {
   card: TCard
   overlapTotal: number
   orderedQuality: number
   prefixQuality: number
   bkQuality: number
+  orderedMatchCandidates: number[][]
+  cardWordList: string[]
 }
 
 function fuzzySort<TCard extends Searchable>(
   items: FuzzyCardScores<TCard>[],
   queryWords: string[],
 ): TCard[] {
-  for (const item of items) {
-    item.orderedQuality = orderedMatchQuality(item.card, queryWords)
-  }
 
   items.sort((a, b) => {
     // Prefer cards with more overlapping words.
     if (a.overlapTotal !== b.overlapTotal) {
       return b.overlapTotal - a.overlapTotal
-    }
-
-    // Prefer cards whose words match the query from left to right.
-    if (a.orderedQuality !== b.orderedQuality) {
-      return b.orderedQuality - a.orderedQuality
     }
 
     // If they have the same word overlaps, prefer cards with better prefix matches.
@@ -297,6 +359,11 @@ function fuzzySort<TCard extends Searchable>(
     // If they have the same prefix matches, prefer cards with better BK-tree matches.
     if (a.bkQuality !== b.bkQuality) {
       return b.bkQuality - a.bkQuality
+    }
+
+    // Prefer cards whose words match the query from left to right.
+    if (a.orderedQuality !== b.orderedQuality) {
+      return b.orderedQuality - a.orderedQuality
     }
 
     // Prefer names that are similar in length to the input.
@@ -312,87 +379,4 @@ function fuzzySort<TCard extends Searchable>(
   })
 
   return items.map((item) => item.card)
-}
-
-function orderedMatchQuality(
-  card: Searchable,
-  queryWords: string[],
-): number {
-  const nameWords = normalise(card.name.replace(/-/g, " "))
-    .split(" ")
-    .filter(Boolean)
-  const allowSubsequence = queryWords.length > 1
-
-  let nextStart = 0
-  let score = 0
-
-  for (const queryWord of queryWords) {
-    const match = findNextOrderedWordMatch(
-      nameWords,
-      queryWord,
-      nextStart,
-      allowSubsequence,
-    )
-    if (match === undefined) {
-      continue
-    }
-
-    score += 10 + match.quality
-    nextStart = match.index + 1
-  }
-
-  return score
-}
-
-function findNextOrderedWordMatch(
-  nameWords: string[],
-  queryWord: string,
-  start: number,
-  allowSubsequence: boolean,
-): { index: number; quality: number } | undefined {
-  const maxDistance = Math.min(
-    MAX_BK_DISTANCE,
-    Math.floor(queryWord.length / 2),
-  )
-
-  for (let index = start; index < nameWords.length; index++) {
-    const nameWord = nameWords[index]
-
-    if (nameWord === queryWord) {
-      return { index, quality: 4 }
-    }
-
-    if (nameWord.startsWith(queryWord)) {
-      return { index, quality: 3 }
-    }
-
-    if (allowSubsequence && isSubsequence(queryWord, nameWord)) {
-      return { index, quality: 2.5 }
-    }
-
-    const distance = boundedLevenshtein(queryWord, nameWord, maxDistance)
-    if (distance <= maxDistance) {
-      return {
-        index,
-        quality: 2 - distance / Math.max(queryWord.length, nameWord.length),
-      }
-    }
-  }
-
-  return undefined
-}
-
-function isSubsequence(needle: string, haystack: string): boolean {
-  let needleIndex = 0
-
-  for (const char of haystack) {
-    if (char === needle[needleIndex]) {
-      needleIndex += 1
-      if (needleIndex === needle.length) {
-        return true
-      }
-    }
-  }
-
-  return needle.length === 0
 }

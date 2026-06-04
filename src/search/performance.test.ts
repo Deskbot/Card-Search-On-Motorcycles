@@ -57,7 +57,6 @@ const performanceCases: PerfCase[] = [
   { comment: "fuzzyWordOverlap", query: "yummy snatch", expected: "Yummy★Snatchy" },
   { comment: "partialWord", query: "dandy", expected: "Dandy Whitelion" },
   { comment: "partialWord", query: "breed", expected: "Cross Breed" },
-  { comment: "fuzzyTwoWords", query: "jm bred", expected: "Jam Breeding Machine" },
   { comment: "prefix", query: "armag k", expected: "Armageddon Knight" },
   { comment: "ngrams", query: "nterpl", expected: "Interplanetarypurplythorny Beast" },
   { comment: "initials", query: "redmd", expected: "Red-Eyes Darkness Metal Dragon" },

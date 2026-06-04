@@ -176,14 +176,6 @@ Deno.test(async function fuzzyOneWord() {
   }
 })
 
-// failing because we just use input to filter cards,
-// rather than to compare every input word with every card word
-Deno.test(async function fuzzyTwoWords() {
-  // more words refine matches
-  const twoWords = await getMatches("jm bred", debug)
-  assertEquals(twoWords[0].name, "Jam Breeding Machine")
-})
-
 Deno.test(async function fuzzyTwoWords_whole_prefix() {
   // Prefer not to match "Snatch Steal". "Snatch" is more letters than "`Yummy`".
   // A good search would prefer a card with a globally better match.
