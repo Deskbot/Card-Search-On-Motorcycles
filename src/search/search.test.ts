@@ -112,8 +112,25 @@ Deno.test(async function wordOverlaps_orderMatters_levenshtein_whole() {
 })
 
 Deno.test(async function wordOverlaps_orderMatters_prefix_prefix() {
-  const twoWords = await getMatches("dar adv", debug)
-  assertEquals(twoWords[0].name, "Dark Advance")
+  const darkAdvance1 = await getMatches("dar adv", debug)
+  assertEquals(darkAdvance1[0].name, "Dark Advance")
+  assertEquals(darkAdvance1[1].name, "Advanced Dark")
+
+  const darkAdvance2 = await getMatches("adv dar", debug)
+  assertEquals(darkAdvance2[0].name, "Advanced Dark")
+  assertEquals(darkAdvance2[1].name, "Dark Advance")
+})
+
+Deno.test(async function wordOverlaps_orderMatters_whole_prefix() {
+  const fogKing1 = await getMatches("fog kin", debug)
+  assertEquals(fogKing1[0].name, "Fog King")
+  assertEquals(fogKing1[1].name, "King Fog")
+})
+
+Deno.test(async function wordOverlaps_orderMatters_prefix_whole() {
+  const fogKing2 = await getMatches("kin fog", debug)
+  assertEquals(fogKing2[0].name, "King Fog")
+  assertEquals(fogKing2[1].name, "Fog King")
 })
 
 Deno.test(async function wordOverlaps_orderMatters_whole_levenshtein() {
