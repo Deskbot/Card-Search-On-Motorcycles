@@ -266,3 +266,21 @@ Deno.test(async function hyphens_hard_zero_max() {
   const zeromaxResults = await getMatches("zero_max", debug)
   assertEquals(zeromaxResults[0].name, "ZERO-MAX")
 })
+
+Deno.test(async function repeated_word_monster_reborn_reborn() {
+  const results = await getMatches("monster reborn r", debug)
+  assertEquals(results[0].name, "Monster Reborn Reborn")
+
+  const resultsExact = await getMatches("monster reborn reborn", debug)
+  assertEquals(resultsExact[0].name, "Monster Reborn Reborn")
+})
+
+Deno.test(async function repeated_word_whole_prefix() {
+  const results = await getMatches("counter count", debug)
+  assertEquals(results[0].name, "Counter Counter")
+})
+
+Deno.test(async function repeated_word_whole_whole() {
+  const results = await getMatches("wave wave", debug)
+  assertEquals(results[0].name, "Big Wave Small Wave")
+})

@@ -58,11 +58,13 @@ function insertBKTree(tree: BKTree, word: string): void {
   while (true) {
     const distance = levenshtein(word, node.word)
     node.maxChildDistance = Math.max(node.maxChildDistance, distance)
+
     const child = node.children.get(distance)
     if (child) {
       node = child
       continue
     }
+
     node.children.set(distance, {
       word,
       children: new Map<number, BKTreeNode>(),

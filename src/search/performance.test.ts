@@ -1,3 +1,4 @@
+import { assertEquals } from "@std/assert/equals"
 import { loadCardIndex } from "../data/cache.ts"
 import { fetchCardData, YuGiOhCardInfo } from "../data/data.ts"
 import { Index } from "../search/indexing.ts"
@@ -25,10 +26,11 @@ function loadTestIndex(): Promise<Index<YuGiOhCardInfo>> {
   return testIndex
 }
 
-type PerfCase = {
-  comment: string
-  query: string
-  expected: string
+type PerfCases = {
+  [suite: string]: {
+    query: string,
+    expected: string,
+  }[]
 }
 
 type PerfResult = {
@@ -36,39 +38,74 @@ type PerfResult = {
   duration: number
 }
 
-const performanceCases: PerfCase[] = [
-  { comment: "wholeName", query: "Dark Magician", expected: "Dark Magician" },
-  { comment: "wholeName", query: "Sangan", expected: "Sangan" },
-  { comment: "prefix", query: "misce", expected: "Miscellaneousaurus" },
-  { comment: "prefix", query: "dark ill", expected: "Dark Illusion" },
-  { comment: "prefix", query: "fire fist sn", expected: "Brotherhood of the Fire Fist - Snake" },
-  { comment: "prefix", query: "machina g", expected: "Machina Gearframe" },
-  { comment: "prefix", query: "arma k", expected: "Armageddon Knight" },
-  { comment: "normalisation", query: "relinquished", expected: "Relinquished" },
-  { comment: "normalisation", query: "dark bribe", expected: "Dark Bribe" },
-  { comment: "normalisation", query: "koaki meiru drago", expected: "Koa'ki Meiru Drago" },
-  { comment: "wordOverlap", query: "ryko", expected: "Ryko, Lightsworn Hunter" },
-  { comment: "wordOverlap", query: "mega hamster", expected: "Super-Nimble Mega Hamster" },
-  { comment: "fuzzyWordOverlap", query: "mystci tomatto", expected: "Mystic Tomato" },
-  { comment: "fuzzyWordOverlap", query: "mega ham", expected: "Super-Nimble Mega Hamster" },
-  { comment: "fuzzyWordOverlap", query: "malicious b", expected: "Evil HERO Malicious Bane" },
-  { comment: "fuzzyWordOverlap", query: "reinforced truth", expected: "Reinforce Truth" },
-  { comment: "fuzzyWordOverlap", query: "card troper", expected: "Card Trooper" },
-  { comment: "fuzzyWordOverlap", query: "yummy snatch", expected: "Yummy★Snatchy" },
-  { comment: "partialWord", query: "dandy", expected: "Dandy Whitelion" },
-  { comment: "partialWord", query: "breed", expected: "Cross Breed" },
-  { comment: "prefix", query: "armag k", expected: "Armageddon Knight" },
-  { comment: "ngrams", query: "nterpl", expected: "Interplanetarypurplythorny Beast" },
-  { comment: "initials", query: "redmd", expected: "Red-Eyes Darkness Metal Dragon" },
-  { comment: "initials", query: "dad", expected: "Dark Armed Dragon" },
-  { comment: "hyphens", query: "dboyz", expected: "D-Boyz" },
-  { comment: "hyphens", query: "d boyz", expected: "D-Boyz" },
-  { comment: "hyphens", query: "refusion", expected: "Re-Fusion" },
-  { comment: "hyphens", query: "zeromax", expected: "ZERO-MAX" },
-  { comment: "typos", query: "dandylin", expected: "Dandylion" },
-  { comment: "typos", query: "bred", expected: "Cross Breed" },
-  { comment: "typos", query: "jm bred", expected: "Jam Breeeding Machine" },
-]
+const performanceCases: PerfCases = {
+  wholeName: [
+    { query: "Dark Magician", expected: "Dark Magician" },
+    { query: "Sangan", expected: "Sangan" },
+  ],
+
+  prefix: [
+    { query: "misce", expected: "Miscellaneousaurus" },
+    { query: "dark ill", expected: "Dark Illusion" },
+    { query: "fire fist sn", expected: "Brotherhood of the Fire Fist - Snake" },
+    { query: "machina g", expected: "Machina Gearframe" },
+    { query: "arma k", expected: "Armageddon Knight" },
+    { query: "armag k", expected: "Armageddon Knight" },
+  ],
+
+  normalisation: [
+    { query: "relinquished", expected: "Relinquished" },
+    { query: "dark bribe", expected: "Dark Bribe" },
+    { query: "koaki meiru drago", expected: "Koa'ki Meiru Drago" },
+  ],
+
+  wordOverlap: [
+    { query: "ryko", expected: "Ryko, Lightsworn Hunter" },
+    { query: "mega hamster", expected: "Super-Nimble Mega Hamster" },
+  ],
+
+  fuzzyWordOverlap: [
+    { query: "mystci tomatto", expected: "Mystic Tomato" },
+    { query: "mega ham", expected: "Super-Nimble Mega Hamster" },
+    { query: "malicious b", expected: "Evil HERO Malicious Bane" },
+    { query: "reinforced truth", expected: "Reinforce Truth" },
+    { query: "card troper", expected: "Card Trooper" },
+    { query: "yummy snatch", expected: "Yummy★Snatchy" },
+  ],
+
+  partialWord: [
+    { query: "dandy", expected: "Dandy Whitelion" },
+    { query: "breed", expected: "Cross Breed" },
+  ],
+
+  ngrams: [
+    { query: "nterpl", expected: "Interplanetarypurplythorny Beast" }
+  ],
+
+  initials: [
+    { query: "redmd", expected: "Red-Eyes Darkness Metal Dragon" },
+    { query: "dad", expected: "Dark Armed Dragon" },
+  ],
+
+  hyphens: [
+    { query: "dboyz", expected: "D-Boyz" },
+    { query: "d boyz", expected: "D-Boyz" },
+    { query: "refusion", expected: "Re-Fusion" },
+    { query: "zeromax", expected: "ZERO-MAX" },
+  ],
+
+  typos: [
+    { query: "dandylin", expected: "Dandylion" },
+    { query: "bred", expected: "Cross Breed" },
+    { query: "jm bred", expected: "Jam Breeding Machine" },
+  ],
+
+  repeatedWord: [
+    { query: "counter count", expected: "Counter Counter" },
+    { query: "monster reborn r", expected: "Monster Reborn Reborn" },
+    { query: "wave wave", expected: "Big Wave Small Wave" },
+  ]
+}
 
 function parseCsv(text: string): Map<string, number> {
   const lines = text
@@ -104,10 +141,7 @@ async function readBaseline(): Promise<Map<string, number>> {
   }
 }
 
-async function writeCsv(
-  filePath: string,
-  results: PerfResult[],
-): Promise<void> {
+async function writeCsv(filePath: string,results: PerfResult[]): Promise<void> {
   const text = [
     "name,durationMs",
     ...results.map((result) => `${result.id},${result.duration}`),
@@ -115,21 +149,24 @@ async function writeCsv(
   await Deno.writeTextFile(filePath, text)
 }
 
-async function measureQuery(
-  query: string,
-  iterations = ITERATIONS,
-): Promise<number> {
+async function runQuery(query: string, iterations = ITERATIONS): Promise<{ duration: number, result: string }> {
   const index = await loadTestIndex()
   let best = Number.POSITIVE_INFINITY
+  let result = ""
+
   for (let i = 0; i < iterations; i++) {
     const start = performance.now()
-    findMatches(query, index)
+    const matches = findMatches(query, index)
+
     const duration = performance.now() - start
     if (duration < best) {
       best = duration
     }
+
+    result = matches.results[0].name
   }
-  return best
+
+  return { duration: best, result }
 }
 
 Deno.test({
@@ -142,9 +179,16 @@ Deno.test({
 
     const results: PerfResult[] = []
 
-    for (const perfCase of performanceCases) {
-      const duration = await measureQuery(perfCase.query)
-      results.push({ id: perfCase.query, duration })
+    const expectationVsActuals: [string, string][] = []
+
+    for (const suiteName in performanceCases) {
+      const suite = performanceCases[suiteName]
+
+      for (const perfCase of suite) {
+        const { duration, result } = await runQuery(perfCase.query)
+        results.push({ id: perfCase.query, duration })
+        expectationVsActuals.push([perfCase.expected, result])
+      }
     }
 
     await writeCsv(LATEST_FILE, results)
@@ -177,6 +221,10 @@ Deno.test({
       console.log(
         "No baseline data found. Saved latest performance measurements.",
       )
+    }
+
+    for (const [expectation, actual] of expectationVsActuals) {
+      assertEquals(expectation, actual)
     }
   },
 })
