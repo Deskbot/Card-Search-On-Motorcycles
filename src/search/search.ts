@@ -184,10 +184,7 @@ export function findMatches<TCard extends Searchable>(
 
       // 3.3 Fuzzy matches from the BK-tree for words that are similar to the query words.
       bkTreeStart = performance.now()
-      const maxDistance = Math.min(
-        MAX_BK_DISTANCE,
-        Math.floor(queryWordLength / 2),
-      )
+      const maxDistance = Math.min(MAX_BK_DISTANCE, Math.ceil(queryWordLength / 2))
       const bkResults = searchBKTree(wordTree, queryWord, maxDistance)
       for (const { word, distance } of bkResults) {
         const cards = words.get(word) ?? []
