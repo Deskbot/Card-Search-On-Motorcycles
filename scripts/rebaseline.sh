@@ -1,0 +1,1 @@
+mv ./perf/latest.csv ./perf/baseline.csv
