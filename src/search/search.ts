@@ -136,7 +136,7 @@ export function findMatches<TCard extends Searchable>(
        * Prefix matches will have the same score i.e. an input of "super" has a score of 5.
        * The input will likely only match one of them closely with levenshtein, so we likely won't count both matches.
        */
-      const cardsAlreadyMatched = new Set<number>()
+      const cardsFromQueryWord = new Set<number>()
       const queryWordLength = queryWord.length
 
       // 3.1 Cards with exact overlapping words. Use the cached word map to reduce candidates.
@@ -150,6 +150,13 @@ export function findMatches<TCard extends Searchable>(
         initFuzzyResults(card)
         const scores = fuzzyResults.get(card.id)!
         recordOrderedMatchCandidate(scores, queryWordIndex, queryWord)
+
+        // remember we have matched this card, so we don't count the card again with lower priority matching
+        if (cardsFromQueryWord.has(card.id)) {
+          continue
+        }
+        cardsFromQueryWord.add(card.id)
+
         scores.overlapTotal += 1
       }
       debug.overlapsTime += performance.now() - overlapsStart
@@ -166,10 +173,10 @@ export function findMatches<TCard extends Searchable>(
           initFuzzyResults(card)
           const scores = fuzzyResults.get(card.id)!
           recordOrderedMatchCandidate(scores, queryWordIndex, word)
-          if (cardsAlreadyMatched.has(card.id)) {
+          if (cardsFromQueryWord.has(card.id)) {
             continue
           }
-          cardsAlreadyMatched.add(card.id)
+          cardsFromQueryWord.add(card.id)
 
           scores.prefixQuality += queryWordLength
         }
@@ -192,10 +199,10 @@ export function findMatches<TCard extends Searchable>(
           initFuzzyResults(card)
           const scores = fuzzyResults.get(card.id)!
           recordOrderedMatchCandidate(scores, queryWordIndex, word)
-          if (cardsAlreadyMatched.has(card.id)) {
+          if (cardsFromQueryWord.has(card.id)) {
             continue
           }
-          cardsAlreadyMatched.add(card.id)
+          cardsFromQueryWord.add(card.id)
 
           scores.bkQuality += bkQuality(queryWord, word, distance)
         }
