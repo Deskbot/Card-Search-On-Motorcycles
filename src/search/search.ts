@@ -210,9 +210,10 @@ export function findMatches<TCard extends Searchable>(
     // Sort fuzzy results, and add the best ones to the results.
     fuzzySortStart = performance.now()
     const sortedFuzzyResults = fuzzySort([...fuzzyResults.values()], queryWords)
+    const sortedCards = sortedFuzzyResults.map(result => result.card)
     debug.fuzzySortTime += performance.now() - fuzzySortStart
 
-    const bestFuzzyMatches = sortedFuzzyResults.slice(0, resultsNeeded)
+    const bestFuzzyMatches = sortedCards.slice(0, resultsNeeded)
     for (const card of bestFuzzyMatches) {
       append(card)
     }
@@ -340,10 +341,7 @@ type FuzzyCardScores<TCard extends Searchable> = {
   cardWordList: string[]
 }
 
-function fuzzySort<TCard extends Searchable>(
-  items: FuzzyCardScores<TCard>[],
-  queryWords: string[],
-): TCard[] {
+function fuzzySort<TCard extends Searchable>(items: FuzzyCardScores<TCard>[], queryWords: string[]): FuzzyCardScores<TCard>[] {
 
   items.sort((a, b) => {
     // Prefer cards with more overlapping words.
@@ -378,5 +376,5 @@ function fuzzySort<TCard extends Searchable>(
     return a.card.name.localeCompare(b.card.name)
   })
 
-  return items.map((item) => item.card)
+  return items
 }
