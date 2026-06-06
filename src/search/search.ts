@@ -111,10 +111,11 @@ export function findMatches<TCard extends Searchable>(
     const resultsNeeded = RESULTS_LIMIT - results.length
     const fuzzyResults = new Map<number, FuzzyCardScores<TCard>>()
 
-    function initFuzzyResults(card: TCard) {
+    function initFuzzyResults(card: TCard): FuzzyCardScores<TCard> {
       const key = card.id
-      if (!fuzzyResults.has(key)) {
-        fuzzyResults.set(key, {
+      let scores = fuzzyResults.get(key)
+      if (scores === undefined) {
+        scores = {
           card,
           overlapTotal: 0,
           orderedQuality: 0,
@@ -122,8 +123,10 @@ export function findMatches<TCard extends Searchable>(
           bkQuality: 0,
           orderedMatchCandidates: Array.from({ length: queryWords.length }, () => []),
           cardWordList: [...card.words],
-        })
+        }
+        fuzzyResults.set(key, scores)
       }
+      return scores
     }
 
     for (let queryWordIndex = 0; queryWordIndex < queryWords.length; queryWordIndex++) {
@@ -147,16 +150,13 @@ export function findMatches<TCard extends Searchable>(
         if (resultSet.has(card.id)) {
           continue
         }
-        initFuzzyResults(card)
-        const scores = fuzzyResults.get(card.id)!
-        recordOrderedMatchCandidate(scores, queryWordIndex, queryWord)
-
-        // remember we have matched this card, so we don't count the card again with lower priority matching
         if (cardsFromQueryWord.has(card.id)) {
           continue
         }
         cardsFromQueryWord.add(card.id)
 
+        const scores = initFuzzyResults(card)
+        recordOrderedMatchCandidate(scores, queryWordIndex, queryWord)
         scores.overlapTotal += 1
       }
       debug.overlapsTime += performance.now() - overlapsStart
@@ -170,14 +170,13 @@ export function findMatches<TCard extends Searchable>(
           if (resultSet.has(card.id)) {
             continue
           }
-          initFuzzyResults(card)
-          const scores = fuzzyResults.get(card.id)!
-          recordOrderedMatchCandidate(scores, queryWordIndex, word)
           if (cardsFromQueryWord.has(card.id)) {
             continue
           }
           cardsFromQueryWord.add(card.id)
 
+          const scores = initFuzzyResults(card)
+          recordOrderedMatchCandidate(scores, queryWordIndex, word)
           scores.prefixQuality += queryWordLength
         }
       }
@@ -196,14 +195,13 @@ export function findMatches<TCard extends Searchable>(
           if (resultSet.has(card.id)) {
             continue
           }
-          initFuzzyResults(card)
-          const scores = fuzzyResults.get(card.id)!
-          recordOrderedMatchCandidate(scores, queryWordIndex, word)
           if (cardsFromQueryWord.has(card.id)) {
             continue
           }
           cardsFromQueryWord.add(card.id)
 
+          const scores = initFuzzyResults(card)
+          recordOrderedMatchCandidate(scores, queryWordIndex, word)
           scores.bkQuality += bkQuality(queryWord, word, distance)
         }
       }
@@ -217,12 +215,11 @@ export function findMatches<TCard extends Searchable>(
     // Sort fuzzy results, and add the best ones to the results.
     fuzzySortStart = performance.now()
     const sortedFuzzyResults = fuzzySort([...fuzzyResults.values()], queryWords)
-    const sortedCards = sortedFuzzyResults.map(result => result.card)
     debug.fuzzySortTime += performance.now() - fuzzySortStart
 
-    const bestFuzzyMatches = sortedCards.slice(0, resultsNeeded)
-    for (const card of bestFuzzyMatches) {
-      append(card)
+    // append the number of cards needed from the sorted list
+    for (let i = 0; i < sortedFuzzyResults.length && i < resultsNeeded; i++) {
+      append(sortedFuzzyResults[i].card)
     }
   }
 

@@ -34,6 +34,7 @@ type SerializableBKTree = {
 
 type SerializableBKTreeNode = {
   word: string
+  maxChildDistance: number
   children: Record<number, SerializableBKTreeNode>
 }
 
@@ -74,14 +75,12 @@ export function buildCardIndex<TCard extends Searchable>(
     cards.push(card)
   }
 
-  const wordTree = buildBKTree(allWords)
-
   return {
     exact,
     initials,
     words,
     ngrams,
-    wordTree,
+    wordTree: buildBKTree(allWords),
     wordTrie: buildTrie(allWords),
     cards,
   }
@@ -177,7 +176,7 @@ export function serializeBKTree(tree: BKTree): SerializableBKTree {
     for (const [distance, child] of node.children.entries()) {
       children[distance] = serializeNode(child)
     }
-    return { word: node.word, children }
+    return { word: node.word, maxChildDistance: node.maxChildDistance, children }
   }
 
   return { root: serializeNode(tree.root) }
@@ -186,13 +185,12 @@ export function serializeBKTree(tree: BKTree): SerializableBKTree {
 export function deserializeBKTree(tree: SerializableBKTree): BKTree {
   function deserializeNode(nodeRecord: SerializableBKTreeNode): BKTreeNode {
     const children = new Map<number, BKTreeNode>()
-    for (
-      const [distanceKey, childRecord] of Object.entries(nodeRecord.children)
-    ) {
+
+    for (const [distanceKey, childRecord] of Object.entries(nodeRecord.children)) {
       const distance = Number(distanceKey)
       children.set(distance, deserializeNode(childRecord))
     }
-    return { word: nodeRecord.word, children }
+    return { word: nodeRecord.word, children, maxChildDistance: nodeRecord.maxChildDistance }
   }
 
   return { root: tree.root === null ? null : deserializeNode(tree.root) }

@@ -23,7 +23,7 @@ export function buildTrie(words: Set<string>): Trie {
  * @param trie Trie to search
  * @param prefix Search term
  * @param targetResultQty Once we have this many results, don't look for longer matches.
- * @returns Words that begin with this prefix. If the given prefix is a word in the Trie, it won't be returned.
+ * @returns Words that begin with this prefix.
  */
 export function searchTrie(trie: Trie, prefix: string): string[] {
 
@@ -36,13 +36,10 @@ export function searchTrie(trie: Trie, prefix: string): string[] {
     }
   }
 
-  // Search down from the prefix node.
+  // Search down from the node for the prefix.
 
   const results: string[] = []
-  // const stack: TrieNode[] = [node]
-
-  const stack: TrieNode[] = [...Object.values(node.children)] // skip any word at the prefix node
-
+  const stack: TrieNode[] = [node]
 
   while (stack.length > 0) {
     const current = stack.pop()!
@@ -50,8 +47,8 @@ export function searchTrie(trie: Trie, prefix: string): string[] {
       results.push(current.word)
     }
 
-    for (const child of Object.values(current.children)) {
-      stack.push(child)
+    for (const key in current.children) {
+      stack.push(current.children[key])
     }
   }
   return results

@@ -4,6 +4,7 @@ import { boundedLevenshtein, levenshtein } from "./text.ts"
 export type BKTreeNode = {
   word: string
   children: Map<number, BKTreeNode>
+  maxChildDistance: number
 }
 
 export type BKTree = {
@@ -22,7 +23,7 @@ function getMaxDepth(tree: BKTree): number {
   return depth(tree.root)
 }
 
-export function buildBKTree(words: Set<string>): BKTree {
+export function buildBKTree(words: Set<string>): Readonly<BKTree> {
   const tree: BKTree = { root: null }
   if (words.size === 0) {
     return tree
@@ -49,13 +50,14 @@ export function buildBKTree(words: Set<string>): BKTree {
 
 function insertBKTree(tree: BKTree, word: string): void {
   if (!tree.root) {
-    tree.root = { word, children: new Map<number, BKTreeNode>() }
+    tree.root = { word, children: new Map<number, BKTreeNode>(), maxChildDistance: 0 }
     return
   }
 
   let node = tree.root
   while (true) {
     const distance = levenshtein(word, node.word)
+    node.maxChildDistance = Math.max(node.maxChildDistance, distance)
     const child = node.children.get(distance)
     if (child) {
       node = child
@@ -64,13 +66,14 @@ function insertBKTree(tree: BKTree, word: string): void {
     node.children.set(distance, {
       word,
       children: new Map<number, BKTreeNode>(),
+      maxChildDistance: 0,
     })
     break
   }
 }
 
 export function searchBKTree(
-  tree: BKTree,
+  tree: Readonly<BKTree>,
   term: string,
   maxDistance: number,
 ): { word: string; distance: number }[] {
@@ -83,8 +86,7 @@ export function searchBKTree(
   while (nodes.length > 0) {
     const node = nodes.pop()!
 
-    const furthestChildDistance = Math.max(...node.children.keys(), 0) // include zero to prevent -Infinity
-    const levenshteinCutOff = maxDistance + furthestChildDistance
+    const levenshteinCutOff = maxDistance + node.maxChildDistance
 
     const distance = boundedLevenshtein(term, node.word, levenshteinCutOff)
     if (distance <= maxDistance) {
