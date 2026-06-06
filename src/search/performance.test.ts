@@ -3,6 +3,7 @@ import { loadCardIndex } from "../data/cache.ts"
 import { fetchCardData, YuGiOhCardInfo } from "../data/data.ts"
 import { Index } from "../search/indexing.ts"
 import { CLI_CACHE_FILE, CLI_CACHE_PATH, CLI_INDEX_CACHE_FILE, CLI_INDEX_CACHE_GZIP } from "../testing-config.ts"
+import { median } from "./math.ts"
 import { findMatches } from "./search.ts"
 
 const PERF_PATH = "./perf"
@@ -151,22 +152,21 @@ async function writeCsv(filePath: string,results: PerfResult[]): Promise<void> {
 
 async function runQuery(query: string, iterations = ITERATIONS): Promise<{ duration: number, result: string }> {
   const index = await loadTestIndex()
-  let best = Number.POSITIVE_INFINITY
+
   let result = ""
+  const durations: number[] = []
 
   for (let i = 0; i < iterations; i++) {
     const start = performance.now()
     const matches = findMatches(query, index)
 
-    const duration = performance.now() - start
-    if (duration < best) {
-      best = duration
-    }
-
     result = matches.results[0].name
+
+    const duration = performance.now() - start
+    durations.push(duration)
   }
 
-  return { duration: best, result }
+  return { duration: median(durations), result }
 }
 
 Deno.test({
@@ -224,7 +224,7 @@ Deno.test({
     }
 
     for (const [expectation, actual] of expectationVsActuals) {
-      assertEquals(expectation, actual)
+      assertEquals(actual, expectation)
     }
   },
 })
