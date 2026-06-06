@@ -64,7 +64,7 @@ export function ygoProToCardInfos(json: unknown): YuGiOhCardInfo[] {
   const result: YuGiOhCardInfo[] = []
 
   for (const item of json.data) {
-    if (item.frameType !== "skill") {
+    if (item.frameType !== "skill" && item.frameType !== "token") {
       result.push({ ...newSearchable(item.id, item.name), ...item })
     }
   }
