@@ -157,6 +157,10 @@ Deno.test(async function partialWordMatchOrder() {
   assert(crossBreedI < jamI)
   assert(jamI < greedI)
 })
+Deno.test(async function doubleTypos() {
+  const results = await getMatches("chs gred", debug)
+  assertEquals(results[0].name, "Chaos Greed")
+})
 
 Deno.test(async function fuzzyOneWord() {
   const oneWord = await getMatches("bred", debug)

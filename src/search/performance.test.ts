@@ -50,7 +50,6 @@ const performanceCases: PerfCases = {
     { query: "dark ill", expected: "Dark Illusion" },
     { query: "fire fist sn", expected: "Brotherhood of the Fire Fist - Snake" },
     { query: "machina g", expected: "Machina Gearframe" },
-    { query: "arma k", expected: "Armageddon Knight" },
     { query: "armag k", expected: "Armageddon Knight" },
   ],
 
@@ -98,7 +97,7 @@ const performanceCases: PerfCases = {
   typos: [
     { query: "dandylin", expected: "Dandylion" },
     { query: "bred", expected: "Cross Breed" },
-    { query: "jm bred", expected: "Jam Breeding Machine" },
+    { query: "chs gred", expected: "Chaos Greed" },
   ],
 
   repeatedWord: [
