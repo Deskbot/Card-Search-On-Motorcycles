@@ -90,12 +90,12 @@ Deno.test(async function wordOverlaps_followedByPrefix() {
   assertEquals(maliciousB_results[0].name, "Evil HERO Malicious Bane")
 })
 
-Deno.test(async function wordOverlaps_orderMatters_whole_whole() {
+Deno.test(async function wordOverlaps_whole_whole() {
   const twoWords = await getMatches("of spirit", debug)
   assertEquals(twoWords[0].name, "Rite of Spirit")
 })
 
-Deno.test(async function wordOverlaps_orderMatters_prefix_whole() {
+Deno.test(async function wordOverlaps_prefix_whole() {
   const twoWords = await getMatches("D prison", debug)
   assertEquals(twoWords[0].name, "Dimensional Prison")
 })
