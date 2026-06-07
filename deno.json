@@ -23,8 +23,8 @@
     "semiColons": false
   },
   "tasks": {
-    "publish-npm": "deno run -A ./scripts/buildNpm.ts && npm publish --prefix npm",
+    "publish-npm": "deno run -A ./scripts/buildNpm.ts && deno test && npm publish --prefix npm",
     "cli": "deno run --allow-read --allow-write --allow-net ./src/cli.ts",
-    "test": "deno test --parallel --allow-read --allow-write --allow-net --allow-run"
+    "test": "deno test --parallel --allow-read --allow-write --allow-net --allow-run && deno check"
   }
 }

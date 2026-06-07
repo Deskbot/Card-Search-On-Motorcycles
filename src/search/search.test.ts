@@ -177,9 +177,7 @@ Deno.test(async function fuzzyOneWord() {
   assert(sunvineCrossBreedI < redI)
 
   for (const card of oneWord) {
-    assert(card.words.has("red")
-      || card.words.has("breed")
-    )
+    assert("red" in card.wordSpans || "breed" in card.wordSpans)
   }
 })
 
@@ -233,7 +231,7 @@ Deno.test(async function prefer_closerToNumberOfWords() {
   // This shows we're not preferring  "Arcana Force Ex - The Chaos Ruler" due to the alphabet.
   // We want to prefer words closer to the input number of words.
   for (const result of results) {
-    assertEquals(result.words.size, 2)
+    assertEquals(Object.keys(result.wordSpans).length, 2)
   }
 })
 

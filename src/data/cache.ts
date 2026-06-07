@@ -38,11 +38,7 @@ export async function loadCardData
   if (options.cacheFile !== undefined) {
     const cache = await readCache<TCard>(options.cacheFile, options)
     if (cache !== undefined) {
-      return cache.cards.map((card) => ({
-        ...card,
-        words: new Set(card.words),
-        wordSpans: card.wordSpans,
-      })) as TCard[]
+      return cache.cards.map((card) => ({ ...card })) as TCard[]
     }
   }
 
@@ -50,10 +46,7 @@ export async function loadCardData
   if (options.cacheFile !== undefined) {
     await writeCache(options.cacheFile, {
       fetchedAt: new Date().toISOString(),
-      cards: cards.map((card) => ({
-        ...card,
-        words: Array.from(card.words),
-      })),
+      cards: cards.map((card) => ({ ...card })),
     })
   }
   return cards
