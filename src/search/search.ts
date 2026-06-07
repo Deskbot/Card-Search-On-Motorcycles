@@ -48,7 +48,7 @@ export function debugInfoToString(info: SearchDebugInfo): string {
     fuzzySort: info.fuzzySortTime.toFixed(2) + "ms",
     ngrams: info.ngramTime.toFixed(2) + "ms",
     total: info.totalTime.toFixed(2) + "ms",
-    qtyToSort: info.qtyToFuzzySort?.toString() ?? "",
+    qtyToFuzzySort: info.qtyToFuzzySort?.toString() ?? "",
   }
 
   const col1Width = Math.max(...Object.keys(table).map((text) => text.length))
