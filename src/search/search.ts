@@ -16,6 +16,7 @@ export type SearchDebugInfo = {
   bkTreeTime: number
   orderTime: number
   fuzzySortTime: number
+  qtyToSort: number
   ngramTime: number
   totalTime: number
 }
@@ -31,6 +32,7 @@ export function debugInfoToString(info: SearchDebugInfo): string {
     fuzzySort: info.fuzzySortTime.toFixed(2) + "ms",
     ngrams: info.ngramTime.toFixed(2) + "ms",
     total: info.totalTime.toFixed(2) + "ms",
+    qtyToSort: info.qtyToSort.toString(),
   }
 
   const col1Width = Math.max(...Object.keys(table).map((text) => text.length))
@@ -59,6 +61,7 @@ export function findMatches<TCard extends Searchable>(
     fuzzySortTime: 0,
     ngramTime: 0,
     totalTime: 0,
+    qtyToSort: 0,
   }
 
   const queryNorm = normalise(query)
@@ -211,6 +214,7 @@ export function findMatches<TCard extends Searchable>(
     fuzzySortStart = performance.now()
     const sortedFuzzyResults = fuzzySort([...fuzzyResults.values()], queryWords, debug)
     debug.fuzzySortTime += performance.now() - fuzzySortStart
+    debug.qtyToSort = fuzzyResults.size
 
     // append the number of cards needed from the sorted list
     for (let i = 0; i < sortedFuzzyResults.length && i < resultsNeeded; i++) {
