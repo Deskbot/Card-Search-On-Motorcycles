@@ -250,16 +250,16 @@ function recordWordMatch<TCard extends Searchable>(
   queryWordIndex: number,
   queryWordInterpreted: string,
 ) {
+  const spans = cardScores.card.wordSpans[queryWordInterpreted]
+  if (spans === undefined) {
+    return
+  }
+
   // Get reference to candidates so we can add more
   const candidates = cardScores.inputToPossibleSpans[queryWordIndex]
 
   // Find spans for the given word. Could be more than one if the word appears twice in the card name.
-  for (const span of cardScores.card.wordSpans) {
-    // Does the word match? Skip spans we have found before.
-    if (span.word === queryWordInterpreted && !candidates.includes(span)) {
-      candidates.push(span)
-    }
-  }
+  candidates.push(...spans)
 }
 
 /**

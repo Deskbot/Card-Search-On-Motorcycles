@@ -1,4 +1,4 @@
-import { initialise, normalise, tokenise, tokenSpans, WordSpan } from "./text.ts"
+import { getWordSpans, initialise, normalise, tokenise, WordSpans } from "./text.ts"
 
 export type Searchable = {
   id: number
@@ -6,7 +6,8 @@ export type Searchable = {
   norm: string
   initials: string
   words: Set<string>
-  wordSpans: WordSpan[]
+  wordSpans: WordSpans
+
   /**
    * Possibly different to the size of the set of words because the words can
    * include hyphenated and non-hyphenated versions of the same word.
@@ -34,7 +35,7 @@ export function newSearchable(id: number, name: string): Searchable {
   const norm = normalise(name)
   const initials = initialise(name)
   const wordCount = initials.length
-  const wordSpans = tokenSpans(name)
+  const wordSpans = getWordSpans(name)
   const words = new Set(tokenise(name))
 
   return {

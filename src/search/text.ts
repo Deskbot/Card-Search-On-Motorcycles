@@ -1,10 +1,19 @@
 /**
- * A word and its start and end index within another string
+ * A word and its start and end position within the string.
+ * If a word is hyphenated, its start and end will span multiple other words.
  */
 export type WordSpan = {
   word: string
   start: number
   end: number
+}
+
+/**
+ * Record of words to spans for that word in the card name.
+*/
+// This is an object rather than a map because it should be faster as we have a small number of keys.
+export type WordSpans = {
+  [word: string]: WordSpan[]
 }
 
 export function levenshtein(a: string, b: string): number {
@@ -103,12 +112,26 @@ export function normalise(text: string): string {
 
 /**
  * Normalise input and split into words, including hyphenated words as whole and separate words.
+ * Multi-hyphen words also include sub-combinations (e.g. "a-b-c" adds "ab" and "bc").
  */
 export function tokenise(text: string): string[] {
   const wordsSplitHyphens = wordise(normalise(text.replace(/-/g, " ")))
   const wordsCombineHyphens = wordise(normalise(text.replace(/-/g, "")))
+  const allWords = new Set([...wordsSplitHyphens, ...wordsCombineHyphens])
 
-  return [...new Set([...wordsSplitHyphens, ...wordsCombineHyphens])]
+  // Add sub-combinations for multi-hyphen words
+  for (const chunk of wordise(normalise(text))) {
+    const parts = chunk.split("-").filter(Boolean)
+    if (parts.length > 2) {
+      for (let i = 0; i < parts.length; i++) {
+        for (let j = i + 1; j < parts.length; j++) {
+          allWords.add(parts.slice(i, j + 1).join(""))
+        }
+      }
+    }
+  }
+
+  return [...allWords]
 }
 
 /**
@@ -122,8 +145,8 @@ export function tokeniseOrdered(text: string): string[] {
  * Splits a string into a list of word spans.
  * Counts hyphenated words both as a single word and as separate words.
  */
-export function tokenSpans(text: string): WordSpan[] {
-  const spans: WordSpan[] = []
+export function getWordSpans(text: string): WordSpans {
+  const spans: WordSpans = {}
   let position = 0
 
   for (const chunk of wordise(normalise(text))) {
@@ -132,15 +155,24 @@ export function tokenSpans(text: string): WordSpan[] {
       continue
     }
 
-    const start = position
-    for (const part of parts) {
-      spans.push({ word: part, start: position, end: position + 1 })
-      position += 1
+    // Generate spans for all sub-combinations of consecutive parts.
+    // e.g. "a-b-c" produces "a", "b", "c", "ab", "bc", "abc"
+    for (let i = 0; i < parts.length; i++) {
+      for (let j = i; j < parts.length; j++) {
+        const word = parts.slice(i, j + 1).join("")
+        const span = {
+          word,
+          start: position + i,
+          end: position + j + 1,
+        }
+        if (spans[word] === undefined) {
+          spans[word] = []
+        }
+        spans[word].push(span)
+      }
     }
 
-    if (parts.length > 1) {
-      spans.push({ word: parts.join(""), start, end: position })
-    }
+    position += parts.length
   }
 
   return spans
