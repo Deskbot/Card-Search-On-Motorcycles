@@ -1,3 +1,4 @@
+export const CACHE_MAX_AGE = Infinity
 export const CLI_CACHE_PATH = "/tmp/ytdb-cache"
 export const CLI_CACHE_FILE = CLI_CACHE_PATH + "/cards.json"
 export const CLI_INDEX_CACHE_FILE = CLI_CACHE_PATH + "/index.json"

@@ -38,9 +38,7 @@ type SerializableBKTreeNode = {
   children: Record<number, SerializableBKTreeNode>
 }
 
-export function buildCardIndex<TCard extends Searchable>(
-  cardsData: Iterable<TCard>,
-): Index<TCard> {
+export function buildCardIndex<TCard extends Searchable>(cardsData: Iterable<TCard>): Index<TCard> {
   const exact = new Map<string, TCard[]>()
   const initials = new Map<string, TCard[]>()
   const words = new Map<string, TCard[]>()

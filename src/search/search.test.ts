@@ -1,7 +1,7 @@
 import { assert, assertEquals, assertNotEquals } from "@std/assert"
 import { loadCardIndex } from "../data/cache.ts"
-import { YuGiOhCardInfo, fetchCardData } from "../data/data.ts"
-import { CLI_CACHE_FILE, CLI_INDEX_CACHE_FILE, CLI_INDEX_CACHE_GZIP } from "../testing-config.ts"
+import { fetchCardData, YuGiOhCardInfo } from "../data/data.ts"
+import { CACHE_MAX_AGE, CLI_CACHE_FILE } from "../testing-config.ts"
 import { Index } from "./indexing.ts"
 import { debugInfoToString, findMatches } from "./search.ts"
 
@@ -10,19 +10,22 @@ const debug = true
 let testIndex: Promise<Index<YuGiOhCardInfo>> | undefined
 
 function loadTestIndex(): Promise<Index<YuGiOhCardInfo>> {
-  testIndex ??= loadCardIndex({
+  if (testIndex !== undefined) {
+    return testIndex
+  }
+
+  // compute the index once
+  // use cache cards but recreate the index
+  testIndex = loadCardIndex({
+    maxAgeMs: CACHE_MAX_AGE,
     cardDataCacheFile: CLI_CACHE_FILE,
-    indexCacheFile: CLI_INDEX_CACHE_FILE,
-    indexGzipCacheFile: CLI_INDEX_CACHE_GZIP,
     fetchCards: fetchCardData,
   })
+
   return testIndex
 }
 
-async function getMatches(
-  query: string,
-  showDebug = false,
-): Promise<YuGiOhCardInfo[]> {
+async function getMatches(query: string, showDebug = false): Promise<YuGiOhCardInfo[]> {
   const matches = findMatches(query, await loadTestIndex())
 
   if (showDebug) {
@@ -72,7 +75,7 @@ Deno.test(async function twoWordOverlaps() {
   assertEquals((await getMatches("blackwing flame", debug))[0].name, "Blackwing - Shura the Blue Flame")
 })
 Deno.test(async function fuzzyWordOverlaps() {
-  // assertEquals((await getMatches("mystci tomatto", debug))[0].name, "Mystic Tomato")
+  assertEquals((await getMatches("mystci tomatto", debug))[0].name, "Mystic Tomato")
   assertEquals((await getMatches("mega ham", debug))[0].name, "Super-Nimble Mega Hamster")
 })
 Deno.test(async function wordOverlaps_preferLongerWords() {

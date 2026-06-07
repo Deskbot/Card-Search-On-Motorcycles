@@ -60,13 +60,10 @@ export async function loadCardData
 }
 
 export async function loadCardIndex<TCard extends Searchable>(
-  options: LoadCardIndexOptions<TCard>,
+  options: LoadCardIndexOptions<TCard>
 ): Promise<Index<TCard>> {
   if (options.indexCacheFile !== undefined) {
-    const indexCache = await readIndexCache<TCard>(
-      options.indexCacheFile,
-      options,
-    )
+    const indexCache = await readIndexCache<TCard>(options.indexCacheFile, options)
     if (indexCache !== undefined) {
       return indexFileToIndex(indexCache)
     }
