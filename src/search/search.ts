@@ -14,6 +14,7 @@ export type SearchDebugInfo = {
   overlapsTime: number
   trieTime: number
   bkTreeTime: number
+  orderTime: number
   fuzzySortTime: number
   ngramTime: number
   totalTime: number
@@ -26,6 +27,7 @@ export function debugInfoToString(info: SearchDebugInfo): string {
     overlaps: info.overlapsTime.toFixed(2) + "ms",
     trie: info.trieTime.toFixed(2) + "ms",
     bkTree: info.bkTreeTime.toFixed(2) + "ms",
+    orderTime: info.orderTime.toFixed(2) + "ms",
     fuzzySort: info.fuzzySortTime.toFixed(2) + "ms",
     ngrams: info.ngramTime.toFixed(2) + "ms",
     total: info.totalTime.toFixed(2) + "ms",
@@ -53,6 +55,7 @@ export function findMatches<TCard extends Searchable>(
     overlapsTime: 0,
     trieTime: 0,
     bkTreeTime: 0,
+    orderTime: 0,
     fuzzySortTime: 0,
     ngramTime: 0,
     totalTime: 0,
@@ -206,7 +209,7 @@ export function findMatches<TCard extends Searchable>(
 
     // Sort fuzzy results, and add the best ones to the results.
     fuzzySortStart = performance.now()
-    const sortedFuzzyResults = fuzzySort([...fuzzyResults.values()], queryWords)
+    const sortedFuzzyResults = fuzzySort([...fuzzyResults.values()], queryWords, debug)
     debug.fuzzySortTime += performance.now() - fuzzySortStart
 
     // append the number of cards needed from the sorted list
@@ -269,7 +272,9 @@ function recordWordMatch<TCard extends Searchable>(
  * still comes after the previous chosen position. The result is a score that
  * prefers cards where the candidate matches preserve the input word order.
  */
-function orderedMatchScore(orderedMatchCandidates: WordSpan[][]): number {
+function orderedMatchScore(orderedMatchCandidates: WordSpan[][], debug: SearchDebugInfo): number {
+  const orderStart = performance.now()
+
   let previousEnd = 0
   let score = 0
 
@@ -289,6 +294,8 @@ function orderedMatchScore(orderedMatchCandidates: WordSpan[][]): number {
     score += 1
     previousEnd = bestMatch.end
   }
+
+  debug.orderTime += performance.now() - orderStart
 
   return score
 }
@@ -349,7 +356,11 @@ type FuzzyCardScores<TCard extends Searchable> = {
   inputToPossibleSpans: WordSpan[][]
 }
 
-function fuzzySort<TCard extends Searchable>(items: FuzzyCardScores<TCard>[], queryWords: string[]): FuzzyCardScores<TCard>[] {
+function fuzzySort<TCard extends Searchable>(
+  items: FuzzyCardScores<TCard>[],
+  queryWords: string[],
+  debug: SearchDebugInfo,
+): FuzzyCardScores<TCard>[] {
 
   items.sort((a, b) => {
     // Prefer cards with more overlapping words.
@@ -369,10 +380,10 @@ function fuzzySort<TCard extends Searchable>(items: FuzzyCardScores<TCard>[], qu
 
     // Prefer cards whose words match the query from left to right.
     if (a.orderedQuality === undefined) {
-      a.orderedQuality = orderedMatchScore(a.inputToPossibleSpans)
+      a.orderedQuality = orderedMatchScore(a.inputToPossibleSpans, debug)
     }
     if (b.orderedQuality === undefined) {
-      b.orderedQuality = orderedMatchScore(b.inputToPossibleSpans)
+      b.orderedQuality = orderedMatchScore(b.inputToPossibleSpans, debug)
     }
     if (a.orderedQuality !== b.orderedQuality) {
       return b.orderedQuality - a.orderedQuality
