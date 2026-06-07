@@ -21,7 +21,7 @@ export type SearchDebugInfo = {
   totalTime: number
 }
 
-export function initSearchDebugInfo(query: string): SearchDebugInfo {
+function initSearchDebugInfo(query: string): SearchDebugInfo {
   return {
     query,
     exactTime: 0,
@@ -150,18 +150,11 @@ function fuzzyMatching<TCard extends Searchable>(
 
   const fuzzyResults = new Map<number, FuzzyCardScores<TCard>>()
 
-  function initFuzzyResults(card: TCard): FuzzyCardScores<TCard> {
+  function getOrCreateFuzzyScores(card: TCard): FuzzyCardScores<TCard> {
     const key = card.id
     let scores = fuzzyResults.get(key)
     if (scores === undefined) {
-      scores = {
-        card,
-        overlapTotal: 0,
-        orderedQuality: undefined,
-        prefixQuality: 0,
-        bkQuality: 0,
-        inputToPossibleSpans: Array.from({ length: queryWords.length }, () => []),
-      }
+      scores = createFuzzyCardScores(card, queryWords.length)
       fuzzyResults.set(key, scores)
     }
     return scores
@@ -199,7 +192,7 @@ function fuzzyMatching<TCard extends Searchable>(
 
       potentialCards += 1
 
-      const scores = initFuzzyResults(card)
+      const scores = getOrCreateFuzzyScores(card)
       recordWordMatch(scores, queryWordIndex, queryWord)
       scores.overlapTotal += 1
     }
@@ -237,7 +230,7 @@ function fuzzyMatching<TCard extends Searchable>(
 
         potentialCards += 1
 
-        const scores = initFuzzyResults(card)
+        const scores = getOrCreateFuzzyScores(card)
         recordWordMatch(scores, queryWordIndex, word)
         scores.prefixQuality += queryWord.length
       }
@@ -272,7 +265,7 @@ function fuzzyMatching<TCard extends Searchable>(
 
         potentialCards += 1
 
-        const scores = initFuzzyResults(card)
+        const scores = getOrCreateFuzzyScores(card)
         recordWordMatch(scores, queryWordIndex, word)
         scores.bkQuality += bkQuality(queryWord, word, distance)
       }
@@ -388,14 +381,6 @@ function buildNgramCandidates<TCard extends Searchable>(
     )
 }
 
-// Intermediate fuzzy scoring state for a candidate card.
-//
-// orderedMatchCandidates records the candidate card-word positions for each
-// query word. This is used to prefer cards whose matched words can be aligned
-// in the same left-to-right order as the input.
-//
-// matches against the original card word sequence. Hyphen aliases cover the
-// full span of their split words.
 type FuzzyCardScores<TCard extends Searchable> = {
   card: TCard
   overlapTotal: number
@@ -407,6 +392,20 @@ type FuzzyCardScores<TCard extends Searchable> = {
    * Record of index of input word to a list of possible spans that it matches.
    */
   inputToPossibleSpans: WordSpan[][]
+}
+
+function createFuzzyCardScores<TCard extends Searchable>(
+  card: TCard,
+  queryWordCount: number,
+): FuzzyCardScores<TCard> {
+  return {
+    card,
+    overlapTotal: 0,
+    orderedQuality: undefined,
+    prefixQuality: 0,
+    bkQuality: 0,
+    inputToPossibleSpans: Array.from({ length: queryWordCount }, () => []),
+  }
 }
 
 function fuzzySort<TCard extends Searchable>(
