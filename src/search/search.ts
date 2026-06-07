@@ -16,7 +16,7 @@ export type SearchDebugInfo = {
   bkTreeTime: number
   orderTime: number
   fuzzySortTime: number
-  qtyToSort: number
+  qtyToFuzzySort?: number
   ngramTime: number
   totalTime: number
 }
@@ -33,7 +33,7 @@ export function initSearchDebugInfo(query: string): SearchDebugInfo {
     fuzzySortTime: 0,
     ngramTime: 0,
     totalTime: 0,
-    qtyToSort: 0,
+    qtyToFuzzySort: 0,
   }
 }
 
@@ -48,7 +48,7 @@ export function debugInfoToString(info: SearchDebugInfo): string {
     fuzzySort: info.fuzzySortTime.toFixed(2) + "ms",
     ngrams: info.ngramTime.toFixed(2) + "ms",
     total: info.totalTime.toFixed(2) + "ms",
-    qtyToSort: info.qtyToSort.toString(),
+    qtyToSort: info.qtyToFuzzySort?.toString() ?? "",
   }
 
   const col1Width = Math.max(...Object.keys(table).map((text) => text.length))
@@ -145,11 +145,6 @@ function fuzzyMatching<TCard extends Searchable>(
   const { words, wordTree, wordTrie } = index
   const queryWords = tokeniseOrdered(query)
 
-  let overlapsStart: number
-  let trieStart: number
-  let bkTreeStart: number
-  let fuzzySortStart: number
-
   const resultsNeeded = RESULTS_LIMIT - resultSet.size
   let potentialCards = 0
 
@@ -186,11 +181,11 @@ function fuzzyMatching<TCard extends Searchable>(
   )
 
   // 3.1 Cards with exact overlapping words. Use the cached word map to reduce candidates.
+  const overlapsStart = performance.now()
   for (let queryWordIndex = 0; queryWordIndex < queryWords.length; queryWordIndex++) {
     const queryWord = queryWords[queryWordIndex]
     const cardsFromQueryWord = queryWordToCardsMatched[queryWordIndex]
 
-    overlapsStart = performance.now()
     const cardsWithQueryWord = words.get(queryWord) ?? []
 
     for (const card of cardsWithQueryWord) {
@@ -208,8 +203,8 @@ function fuzzyMatching<TCard extends Searchable>(
       recordWordMatch(scores, queryWordIndex, queryWord)
       scores.overlapTotal += 1
     }
-    debug.overlapsTime += performance.now() - overlapsStart
   }
+  debug.overlapsTime += performance.now() - overlapsStart
 
   /**
    * If we have found enough potential cards, we don't need to add more.
@@ -219,11 +214,11 @@ function fuzzyMatching<TCard extends Searchable>(
   let noNewCards = potentialCards >= resultsNeeded
 
   // 3.2 Prefix matches from the cached trie.
+  const trieStart = performance.now()
   for (let queryWordIndex = 0; queryWordIndex < queryWords.length; queryWordIndex++) {
     const queryWord = queryWords[queryWordIndex]
     const cardsFromQueryWord = queryWordToCardsMatched[queryWordIndex]
 
-    trieStart = performance.now()
     const prefixWords = searchTrie(wordTrie, queryWord)
     for (const word of prefixWords) {
       const cards = words.get(word) ?? []
@@ -247,17 +242,17 @@ function fuzzyMatching<TCard extends Searchable>(
         scores.prefixQuality += queryWord.length
       }
     }
-    debug.trieTime += performance.now() - trieStart
   }
+  debug.trieTime = performance.now() - trieStart
 
   noNewCards = potentialCards >= resultsNeeded
 
   // 3.3 Fuzzy matches from the BK-tree for words that are similar to the query words.
+  const bkTreeStart = performance.now()
   for (let queryWordIndex = 0; queryWordIndex < queryWords.length; queryWordIndex++) {
     const queryWord = queryWords[queryWordIndex]
     const cardsFromQueryWord = queryWordToCardsMatched[queryWordIndex]
 
-    bkTreeStart = performance.now()
     const maxDistance = Math.min(MAX_BK_DISTANCE, Math.ceil(queryWord.length / 2))
     const bkResults = searchBKTree(wordTree, queryWord, maxDistance)
     for (const { word, distance } of bkResults) {
@@ -282,14 +277,14 @@ function fuzzyMatching<TCard extends Searchable>(
         scores.bkQuality += bkQuality(queryWord, word, distance)
       }
     }
-    debug.bkTreeTime += performance.now() - bkTreeStart
   }
+  debug.bkTreeTime = performance.now() - bkTreeStart
 
   // Sort fuzzy results, and add the best ones to the results.
-  fuzzySortStart = performance.now()
+  const fuzzySortStart = performance.now()
   const sortedFuzzyResults = fuzzySort([...fuzzyResults.values()], queryWords, debug)
-  debug.fuzzySortTime += performance.now() - fuzzySortStart
-  debug.qtyToSort = fuzzyResults.size
+  debug.fuzzySortTime = performance.now() - fuzzySortStart
+  debug.qtyToFuzzySort = fuzzyResults.size
 
   // append the number of cards needed from the sorted list
   for (let i = 0; i < sortedFuzzyResults.length; i++) {
