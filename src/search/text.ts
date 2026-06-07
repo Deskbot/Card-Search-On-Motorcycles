@@ -115,18 +115,15 @@ export function normalise(text: string): string {
  * Multi-hyphen words also include sub-combinations (e.g. "a-b-c" adds "ab" and "bc").
  */
 export function tokenise(text: string): string[] {
-  const wordsSplitHyphens = wordise(normalise(text.replace(/-/g, " ")))
-  const wordsCombineHyphens = wordise(normalise(text.replace(/-/g, "")))
-  const allWords = new Set([...wordsSplitHyphens, ...wordsCombineHyphens])
+  const allWords = new Set<string>()
 
   // Add sub-combinations for multi-hyphen words
   for (const chunk of wordise(normalise(text))) {
     const parts = chunk.split("-").filter(Boolean)
-    if (parts.length > 2) {
-      for (let i = 0; i < parts.length; i++) {
-        for (let j = i + 1; j < parts.length; j++) {
-          allWords.add(parts.slice(i, j + 1).join(""))
-        }
+
+    for (let i = 0; i < parts.length; i++) {
+      for (let j = i; j < parts.length; j++) {
+        allWords.add(parts.slice(i, j + 1).join(""))
       }
     }
   }
@@ -165,6 +162,8 @@ export function getWordSpans(text: string): WordSpans {
           start: position + i,
           end: position + j + 1,
         }
+
+        // add to output
         if (spans[word] === undefined) {
           spans[word] = []
         }
