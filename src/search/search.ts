@@ -49,7 +49,7 @@ export function findMatches<TCard extends Searchable>(
   query: string,
   index: Index<TCard>,
 ): { results: TCard[]; debug: SearchDebugInfo } {
-  const { exact, initials, words, ngrams, wordTree, wordTrie } = index
+  const { exact, initials, ngrams } = index
   const debug: SearchDebugInfo = {
     query,
     exactTime: 0,
@@ -65,7 +65,6 @@ export function findMatches<TCard extends Searchable>(
   }
 
   const queryNorm = normalise(query)
-  const queryWords = tokeniseOrdered(query)
 
   // Maintain ordered results in an array. A separate Set is only used for fast duplicate detection,
   // not as the data structure that determines result order.
@@ -107,14 +106,46 @@ export function findMatches<TCard extends Searchable>(
   debug.initialsTime = performance.now() - initialsStart
 
   // 3. Fuzzy matching.
+  fuzzyMatching(query, index, resultSet, append, debug)
+
+  // 4. N-gram matches for partial substring matches.
+  const ngramStart = performance.now()
+  if (results.length < RESULTS_LIMIT) {
+    const ngramCandidates = buildNgramCandidates(queryNorm, ngrams, resultSet)
+    for (const { card } of ngramCandidates) {
+      if (results.length >= RESULTS_LIMIT) {
+        break
+      }
+      append(card)
+    }
+  }
+  debug.ngramTime = performance.now() - ngramStart
+
+  debug.totalTime = performance.now() - startTime
+
+  return {
+    results,
+    debug,
+  }
+}
+
+function fuzzyMatching<TCard extends Searchable>(
+  query: string,
+  index: Index<TCard>,
+  resultSet: Set<number>,
+  append: (card: TCard) => void,
+  debug: SearchDebugInfo,
+) {
+  const { words, wordTree, wordTrie } = index
+  const queryWords = tokeniseOrdered(query)
 
   let overlapsStart: number
   let trieStart: number
   let bkTreeStart: number
   let fuzzySortStart: number
 
-  if (results.length < RESULTS_LIMIT) {
-    const resultsNeeded = RESULTS_LIMIT - results.length
+  if (resultSet.size < RESULTS_LIMIT) {
+    const resultsNeeded = RESULTS_LIMIT - resultSet.size
     const fuzzyResults = new Map<number, FuzzyCardScores<TCard>>()
 
     function initFuzzyResults(card: TCard): FuzzyCardScores<TCard> {
@@ -220,26 +251,6 @@ export function findMatches<TCard extends Searchable>(
     for (let i = 0; i < sortedFuzzyResults.length && i < resultsNeeded; i++) {
       append(sortedFuzzyResults[i].card)
     }
-  }
-
-  // 4. N-gram matches for partial substring matches.
-  const ngramStart = performance.now()
-  if (results.length < RESULTS_LIMIT) {
-    const ngramCandidates = buildNgramCandidates(queryNorm, ngrams, resultSet)
-    for (const { card } of ngramCandidates) {
-      if (results.length >= RESULTS_LIMIT) {
-        break
-      }
-      append(card)
-    }
-  }
-  debug.ngramTime = performance.now() - ngramStart
-
-  debug.totalTime = performance.now() - startTime
-
-  return {
-    results,
-    debug,
   }
 }
 
