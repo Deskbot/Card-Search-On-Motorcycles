@@ -91,6 +91,9 @@ const performanceCases: PerfCases = {
     { query: "d boyz", expected: "D-Boyz" },
     { query: "refusion", expected: "Re-Fusion" },
     { query: "zeromax", expected: "ZERO-MAX" },
+    { query: "mecha thunderking", expected: "Super Anti-Kaiju War Machine Mecha-Thunder-King" },
+    { query: "alamode", expected: "Madolche Puddingcess Chocolat-a-la-Mode" },
+    { query: "ghostrick goroun", expected: "Ghostrick-Go-Round" },
   ],
 
   typos: [

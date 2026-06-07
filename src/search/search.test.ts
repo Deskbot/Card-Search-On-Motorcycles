@@ -270,6 +270,18 @@ Deno.test(async function hyphens_hard_zero_max() {
   const zeromaxResults = await getMatches("zero_max", debug)
   assertEquals(zeromaxResults[0].name, "ZERO-MAX")
 })
+Deno.test(async function hyphens_doubleHyphen_mixedSpacing() {
+  const results = await getMatches("mecha thunderking", debug)
+  assertEquals(results[0].name, "Super Anti-Kaiju War Machine Mecha-Thunder-King")
+})
+Deno.test(async function hyphens_doubleHyphen_latterPortion() {
+  const results = await getMatches("alamode", debug)
+  assertEquals(results[0].name, "Madolche Puddingcess Chocolat-a-la-Mode")
+})
+Deno.test(async function hyphens_doubleHyphen_mixedSpacing_prefix() {
+  const results = await getMatches("ghostrick goroun", debug)
+  assertEquals(results[0].name, "Ghostrick-Go-Round")
+})
 
 Deno.test(async function repeated_word_monster_reborn_reborn() {
   const results = await getMatches("monster reborn r", debug)
