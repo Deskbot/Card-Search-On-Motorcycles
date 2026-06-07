@@ -41,6 +41,7 @@ export async function loadCardData
       return cache.cards.map((card) => ({
         ...card,
         words: new Set(card.words),
+        wordSpans: card.wordSpans,
       })) as TCard[]
     }
   }

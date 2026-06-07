@@ -1,3 +1,12 @@
+/**
+ * A word and its start and end index within another string
+ */
+export type WordSpan = {
+  word: string
+  start: number
+  end: number
+}
+
 export function levenshtein(a: string, b: string): number {
   const matrix: number[][] = new Array(a.length + 1)
   for (let i = 0; i <= a.length; i++) {
@@ -92,6 +101,9 @@ export function normalise(text: string): string {
     .trim()
 }
 
+/**
+ * Normalise input and split into words, including hyphenated words as whole and separate words.
+ */
 export function tokenise(text: string): string[] {
   const wordsSplitHyphens = wordise(normalise(text.replace(/-/g, " ")))
   const wordsCombineHyphens = wordise(normalise(text.replace(/-/g, "")))
@@ -99,20 +111,65 @@ export function tokenise(text: string): string[] {
   return [...new Set([...wordsSplitHyphens, ...wordsCombineHyphens])]
 }
 
+/**
+ * Normalise input and split into words. Hyphens are treated as word breaks.
+ */
+export function tokeniseOrdered(text: string): string[] {
+  return wordiseSplitHyphens(normalise(text))
+}
+
+/**
+ * Splits a string into a list of word spans.
+ * Counts hyphenated words both as a single word and as separate words.
+ */
+export function tokenSpans(text: string): WordSpan[] {
+  const spans: WordSpan[] = []
+  let position = 0
+
+  for (const chunk of wordise(normalise(text))) {
+    const parts = chunk.split("-").filter(Boolean)
+    if (parts.length === 0) {
+      continue
+    }
+
+    const start = position
+    for (const part of parts) {
+      spans.push({ word: part, start: position, end: position + 1 })
+      position += 1
+    }
+
+    if (parts.length > 1) {
+      spans.push({ word: parts.join(""), start, end: position })
+    }
+  }
+
+  return spans
+}
+
+/**
+ * Gets the initials of the words in the given text.
+ * Treats hyphens as word breaks.
+ */
 export function initialise(text: string): string {
   return wordiseSplitHyphens(text)
     .map(word => normalise(word)[0])
     .join("")
 }
 
+/**
+ * Splits a string into words by spaces
+ */
 function wordise(text: string): string[] {
   return text.split(" ")
-    .filter(Boolean)
     .map(word => word.trim())
+    .filter(Boolean)
 }
 
+/**
+ * Splits a string into words counting spaces and hyphens as word breaks.
+ */
 function wordiseSplitHyphens(text: string): string[] {
   return text.split(/[ -]/g)
-    .filter(Boolean)
     .map(word => word.trim())
+    .filter(Boolean)
 }

@@ -211,5 +211,6 @@ export function deserializeCardInfo<TCard extends Searchable>(
   return {
     ...card,
     words: new Set(card.words),
+    wordSpans: card.wordSpans,
   } as TCard
 }

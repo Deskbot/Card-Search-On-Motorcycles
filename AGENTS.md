@@ -25,7 +25,8 @@
 - Don't run `deno fmt`
 - No semicolons unless needed to disambiguate
 - Double quotes preferred
-- Comment main code blocks and non-obvious functions
+- Comment main code blocks.
+- Add doc comments to non-obvious functions
 - Prefer parentheses around lambda arguments, except when there is a single argument and the body is not a block.
 - Prefer undefined over null.
 - 2 space indents
