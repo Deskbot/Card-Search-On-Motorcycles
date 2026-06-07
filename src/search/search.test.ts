@@ -82,7 +82,7 @@ Deno.test(async function wordOverlaps_preferLongerWords() {
   const armedD_results = await getMatches("armed d", debug)
 
   for (const result of armedD_results) {
-    assert(result.words.has("armed"))
+    assert("armed" in result.wordSpans)
   }
 })
 Deno.test(async function wordOverlaps_followedByPrefix() {

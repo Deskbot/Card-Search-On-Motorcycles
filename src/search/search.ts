@@ -21,6 +21,22 @@ export type SearchDebugInfo = {
   totalTime: number
 }
 
+export function initSearchDebugInfo(query: string): SearchDebugInfo {
+  return {
+    query,
+    exactTime: 0,
+    initialsTime: 0,
+    overlapsTime: 0,
+    trieTime: 0,
+    bkTreeTime: 0,
+    orderTime: 0,
+    fuzzySortTime: 0,
+    ngramTime: 0,
+    totalTime: 0,
+    qtyToSort: 0,
+  }
+}
+
 export function debugInfoToString(info: SearchDebugInfo): string {
   const table = {
     exact: info.exactTime.toFixed(2) + "ms",
@@ -50,19 +66,7 @@ export function findMatches<TCard extends Searchable>(
   index: Index<TCard>,
 ): { results: TCard[]; debug: SearchDebugInfo } {
   const { exact, initials, ngrams } = index
-  const debug: SearchDebugInfo = {
-    query,
-    exactTime: 0,
-    initialsTime: 0,
-    overlapsTime: 0,
-    trieTime: 0,
-    bkTreeTime: 0,
-    orderTime: 0,
-    fuzzySortTime: 0,
-    ngramTime: 0,
-    totalTime: 0,
-    qtyToSort: 0,
-  }
+  const debug = initSearchDebugInfo(query)
 
   const queryNorm = normalise(query)
 
@@ -106,7 +110,9 @@ export function findMatches<TCard extends Searchable>(
   debug.initialsTime = performance.now() - initialsStart
 
   // 3. Fuzzy matching.
-  fuzzyMatching(query, index, resultSet, append, debug)
+  if (resultSet.size < RESULTS_LIMIT) {
+    fuzzyMatching(query, index, resultSet, append, debug)
+  }
 
   // 4. N-gram matches for partial substring matches.
   const ngramStart = performance.now()
@@ -144,8 +150,10 @@ function fuzzyMatching<TCard extends Searchable>(
   let bkTreeStart: number
   let fuzzySortStart: number
 
-  if (resultSet.size < RESULTS_LIMIT) {
+  {
     const resultsNeeded = RESULTS_LIMIT - resultSet.size
+    let potentialCards = 0
+
     const fuzzyResults = new Map<number, FuzzyCardScores<TCard>>()
 
     function initFuzzyResults(card: TCard): FuzzyCardScores<TCard> {
@@ -165,20 +173,24 @@ function fuzzyMatching<TCard extends Searchable>(
       return scores
     }
 
+    /**
+     * This was added to prevent a card with several similar words from being counted better.
+     * This query word will only contribute to the score of a card once, starting with the higher criteria.
+     * In the case of hyphens where we have the same words in the card words effectively multiple times, i.e. super & supernimble
+     * We can't count an exact match twice.
+     * Prefix matches will have the same score i.e. an input of "super" has a score of 5.
+     * The input will likely only match one of them closely with levenshtein, so we likely won't count both matches.
+     */
+    const queryWordToCardsMatched: Set<number>[] = Array.from(
+      { length: queryWords.length },
+      () => new Set(),
+    )
+
+    // 3.1 Cards with exact overlapping words. Use the cached word map to reduce candidates.
     for (let queryWordIndex = 0; queryWordIndex < queryWords.length; queryWordIndex++) {
       const queryWord = queryWords[queryWordIndex]
-      /**
-       * This was added to prevent a card with several similar words from being counted better.
-       * This query word will only contribute to the score of a card once, starting with the higher criteria.
-       * In the case of hyphens where we have the same words in the card words effectively multiple times, i.e. super & supernimble
-       * We can't count an exact match twice.
-       * Prefix matches will have the same score i.e. an input of "super" has a score of 5.
-       * The input will likely only match one of them closely with levenshtein, so we likely won't count both matches.
-       */
-      const cardsFromQueryWord = new Set<number>()
-      const queryWordLength = queryWord.length
+      const cardsFromQueryWord = queryWordToCardsMatched[queryWordIndex]
 
-      // 3.1 Cards with exact overlapping words. Use the cached word map to reduce candidates.
       overlapsStart = performance.now()
       const cardsWithQueryWord = words.get(queryWord) ?? []
 
@@ -191,13 +203,27 @@ function fuzzyMatching<TCard extends Searchable>(
         }
         cardsFromQueryWord.add(card.id)
 
+        potentialCards += 1
+
         const scores = initFuzzyResults(card)
         recordWordMatch(scores, queryWordIndex, queryWord)
         scores.overlapTotal += 1
       }
       debug.overlapsTime += performance.now() - overlapsStart
+    }
 
-      // 3.2 Prefix matches from the cached trie.
+    /**
+     * If we have found enough potential cards, we don't need to add more.
+     * (That would just increase the amount of cards we need to sort.)
+     * We just want scoring info for sorting the cards we already have.
+     */
+    let noNewCards = potentialCards >= resultsNeeded
+
+    // 3.2 Prefix matches from the cached trie.
+    for (let queryWordIndex = 0; queryWordIndex < queryWords.length; queryWordIndex++) {
+      const queryWord = queryWords[queryWordIndex]
+      const cardsFromQueryWord = queryWordToCardsMatched[queryWordIndex]
+
       trieStart = performance.now()
       const prefixWords = searchTrie(wordTrie, queryWord)
       for (const word of prefixWords) {
@@ -211,16 +237,29 @@ function fuzzyMatching<TCard extends Searchable>(
           }
           cardsFromQueryWord.add(card.id)
 
+          if (noNewCards && !fuzzyResults.has(card.id)) {
+            continue
+          }
+
+          potentialCards += 1
+
           const scores = initFuzzyResults(card)
           recordWordMatch(scores, queryWordIndex, word)
-          scores.prefixQuality += queryWordLength
+          scores.prefixQuality += queryWord.length
         }
       }
       debug.trieTime += performance.now() - trieStart
+    }
 
-      // 3.3 Fuzzy matches from the BK-tree for words that are similar to the query words.
+    noNewCards = potentialCards >= resultsNeeded
+
+    // 3.3 Fuzzy matches from the BK-tree for words that are similar to the query words.
+    for (let queryWordIndex = 0; queryWordIndex < queryWords.length; queryWordIndex++) {
+      const queryWord = queryWords[queryWordIndex]
+      const cardsFromQueryWord = queryWordToCardsMatched[queryWordIndex]
+
       bkTreeStart = performance.now()
-      const maxDistance = Math.min(MAX_BK_DISTANCE, Math.ceil(queryWordLength / 2))
+      const maxDistance = Math.min(MAX_BK_DISTANCE, Math.ceil(queryWord.length / 2))
       const bkResults = searchBKTree(wordTree, queryWord, maxDistance)
       for (const { word, distance } of bkResults) {
         const cards = words.get(word) ?? []
@@ -232,6 +271,12 @@ function fuzzyMatching<TCard extends Searchable>(
             continue
           }
           cardsFromQueryWord.add(card.id)
+
+          if (noNewCards && !fuzzyResults.has(card.id)) {
+            continue
+          }
+
+          potentialCards += 1
 
           const scores = initFuzzyResults(card)
           recordWordMatch(scores, queryWordIndex, word)
@@ -248,7 +293,7 @@ function fuzzyMatching<TCard extends Searchable>(
     debug.qtyToSort = fuzzyResults.size
 
     // append the number of cards needed from the sorted list
-    for (let i = 0; i < sortedFuzzyResults.length && i < resultsNeeded; i++) {
+    for (let i = 0; i < sortedFuzzyResults.length; i++) {
       append(sortedFuzzyResults[i].card)
     }
   }
