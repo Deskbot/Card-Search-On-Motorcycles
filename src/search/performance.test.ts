@@ -9,8 +9,7 @@ import { findMatches } from "./search.ts"
 const PERF_PATH = "./perf"
 const BASELINE_FILE = PERF_PATH + "/baseline.csv"
 const LATEST_FILE = PERF_PATH + "/latest.csv"
-const WARMUP_QUERY = "Dark Magician"
-const ITERATIONS = 20
+const ITERATIONS = 60
 
 Deno.mkdirSync(CLI_CACHE_PATH, { recursive: true })
 Deno.mkdirSync(PERF_PATH, { recursive: true })
@@ -152,6 +151,11 @@ async function writeCsv(filePath: string,results: PerfResult[]): Promise<void> {
 async function runQuery(query: string, iterations = ITERATIONS): Promise<{ duration: number, result: string }> {
   const index = await loadTestIndex()
 
+  // warm up
+  findMatches(query, index)
+
+  // record durations
+
   let result = ""
   const durations: number[] = []
 
@@ -174,10 +178,8 @@ Deno.test({
   sanitizeResources: false,
   fn: async () => {
     const baseline = await readBaseline()
-    findMatches(WARMUP_QUERY, await loadTestIndex())
 
     const results: PerfResult[] = []
-
     const expectationVsActuals: [string, string][] = []
 
     for (const suiteName in performanceCases) {
