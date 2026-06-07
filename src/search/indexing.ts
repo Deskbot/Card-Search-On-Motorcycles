@@ -4,7 +4,7 @@ import { BKTree, BKTreeNode, buildBKTree } from "./bkTree.ts"
 import { generateNgrams } from "./ngrams.ts"
 import { NGRAM_SIZE } from "./search-config.ts"
 import { buildTrie, Trie } from "./trie.ts"
-import { Searchable, SerializableSearchableCard } from "./types.ts"
+import { Searchable, SerializableSearchable } from "./types.ts"
 
 export type IndexFile<TCard extends Searchable = Searchable> = {
   version: 2
@@ -15,7 +15,7 @@ export type IndexFile<TCard extends Searchable = Searchable> = {
   ngrams: Record<string, number[]>
   wordTree: SerializableBKTree
   wordTrie: Trie
-  cards: SerializableSearchableCard<TCard>[]
+  cards: SerializableSearchable<TCard>[]
 }
 
 export type Index<TCard extends Searchable = Searchable> = {
@@ -55,7 +55,7 @@ export function buildCardIndex<TCard extends Searchable>(cardsData: Iterable<TCa
     initialsList.push(card)
     initials.set(card.initials, initialsList)
 
-    for (const word of card.words) {
+    for (const word in card.wordSpans) {
       const wordList = words.get(word) ?? []
       wordList.push(card)
       words.set(word, wordList)
@@ -196,19 +196,14 @@ export function deserializeBKTree(tree: SerializableBKTree): BKTree {
 
 export function serializeCardInfo<TCard extends Searchable>(
   card: TCard,
-): SerializableSearchableCard<TCard> {
+): SerializableSearchable<TCard> {
   return {
-    ...card,
-    words: Array.from(card.words),
+    ...card
   }
 }
 
-export function deserializeCardInfo<TCard extends Searchable>(
-  card: SerializableSearchableCard<TCard>,
-): TCard {
+export function deserializeCardInfo<TCard extends Searchable>(card: SerializableSearchable<TCard>): TCard {
   return {
-    ...card,
-    words: new Set(card.words),
-    wordSpans: card.wordSpans,
-  } as TCard
+    ...card
+  }
 }

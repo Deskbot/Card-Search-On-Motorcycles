@@ -1,12 +1,12 @@
 import { buildCardIndex, Index, IndexFile, indexFileToIndex, indexToFile } from "../search/indexing.ts"
-import { Searchable, SerializableSearchableCard } from "../search/types.ts"
+import { Searchable, SerializableSearchable } from "../search/types.ts"
 
 export const DEFAULT_CACHE_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000 // 7 days
 export const INDEX_CACHE_VERSION = 2
 
 export type CardCacheFile<TCard extends Searchable = Searchable> = {
   fetchedAt: string
-  cards: SerializableSearchableCard<TCard>[]
+  cards: SerializableSearchable<TCard>[]
 }
 
 export type CacheReadOptions = {

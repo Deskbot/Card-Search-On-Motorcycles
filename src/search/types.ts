@@ -1,11 +1,10 @@
-import { getWordSpans, initialise, normalise, tokenise, WordSpans } from "./text.ts"
+import { getWordSpans, initialise, normalise, WordSpans } from "./text.ts"
 
 export type Searchable = {
   id: number
   name: string
   norm: string
   initials: string
-  words: Set<string>
   wordSpans: WordSpans
 
   /**
@@ -15,11 +14,7 @@ export type Searchable = {
   wordCount: number
 }
 
-export type SerializableSearchableCard<TCard extends Searchable> =
-  & Omit<TCard, "words">
-  & {
-    words: string[]
-  }
+export type SerializableSearchable<TCard extends Searchable> = TCard
 
 export function newSearchable(id: number, name: string): Searchable {
   name = name.trim()
@@ -36,14 +31,12 @@ export function newSearchable(id: number, name: string): Searchable {
   const initials = initialise(name)
   const wordCount = initials.length
   const wordSpans = getWordSpans(name)
-  const words = new Set(tokenise(name))
 
   return {
     id,
     name,
     norm,
     initials,
-    words,
     wordSpans,
     wordCount,
   }
