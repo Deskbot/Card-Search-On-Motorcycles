@@ -19,7 +19,7 @@ const ANSI_CURSOR_HOME = "\x1b[H"
 
 async function main() {
   let query = ""
-  const index = await loadCardIndex<Searchable>({
+  const index = await loadCardIndex({
     cardDataCacheFile: CLI_CACHE_FILE,
     indexCacheFile: CLI_INDEX_CACHE_FILE,
     indexGzipCacheFile: CLI_INDEX_CACHE_GZIP,
@@ -67,7 +67,7 @@ async function main() {
   }
 }
 
-async function render(query: string, index: Index<Searchable>) {
+async function render(query: string, index: Index) {
   const lines = [
     `${ANSI_CLEAR_SCREEN}${ANSI_CURSOR_HOME}`,
     "Yu-Gi-Oh card search",

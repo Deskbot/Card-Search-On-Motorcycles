@@ -14,8 +14,6 @@ export type Searchable = {
   wordCount: number
 }
 
-export type SerializableSearchable<TCard extends Searchable> = TCard
-
 export function newSearchable(id: number, name: string): Searchable {
   name = name.trim()
 

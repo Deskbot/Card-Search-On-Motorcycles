@@ -1,15 +1,16 @@
 import { assert, assertEquals, assertNotEquals } from "@std/assert"
 import { loadCardIndex } from "../data/cache.ts"
-import { fetchCardData, YuGiOhCardInfo } from "../data/data.ts"
+import { fetchCardData } from "../data/data.ts"
 import { CACHE_MAX_AGE, CLI_CACHE_FILE } from "../testing-config.ts"
 import { Index } from "./indexing.ts"
 import { debugInfoToString, findMatches } from "./search.ts"
+import { Searchable } from "./types.ts"
 
 const debug = true
 
-let testIndex: Promise<Index<YuGiOhCardInfo>> | undefined
+let testIndex: Promise<Index> | undefined
 
-function loadTestIndex(): Promise<Index<YuGiOhCardInfo>> {
+function loadTestIndex(): Promise<Index> {
   if (testIndex !== undefined) {
     return testIndex
   }
@@ -25,7 +26,7 @@ function loadTestIndex(): Promise<Index<YuGiOhCardInfo>> {
   return testIndex
 }
 
-async function getMatches(query: string, showDebug = false): Promise<YuGiOhCardInfo[]> {
+async function getMatches(query: string, showDebug = false): Promise<Searchable[]> {
   const matches = findMatches(query, await loadTestIndex())
 
   if (showDebug) {

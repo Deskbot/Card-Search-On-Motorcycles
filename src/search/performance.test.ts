@@ -1,6 +1,6 @@
 import { assertEquals } from "@std/assert/equals"
 import { loadCardIndex } from "../data/cache.ts"
-import { fetchCardData, YuGiOhCardInfo } from "../data/data.ts"
+import { fetchCardData } from "../data/data.ts"
 import { Index } from "../search/indexing.ts"
 import { CLI_CACHE_FILE, CLI_CACHE_PATH, CLI_INDEX_CACHE_FILE, CLI_INDEX_CACHE_GZIP } from "../testing-config.ts"
 import { median } from "./math.ts"
@@ -14,9 +14,9 @@ const ITERATIONS = 60
 Deno.mkdirSync(CLI_CACHE_PATH, { recursive: true })
 Deno.mkdirSync(PERF_PATH, { recursive: true })
 
-let testIndex: Promise<Index<YuGiOhCardInfo>> | undefined
+let testIndex: Promise<Index> | undefined
 
-function loadTestIndex(): Promise<Index<YuGiOhCardInfo>> {
+function loadTestIndex(): Promise<Index> {
   testIndex ??= loadCardIndex({
     cardDataCacheFile: CLI_CACHE_FILE,
     indexCacheFile: CLI_INDEX_CACHE_FILE,
