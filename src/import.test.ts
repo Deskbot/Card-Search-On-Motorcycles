@@ -19,27 +19,6 @@ type CustomCard = Searchable & {
   attack: number
 }
 
-Deno.test(async function searchCustomCards() {
-  const cards: CustomCard[] = [
-    {
-      ...newSearchable(1, "Dark Magician"),
-      archetype: "Dark Magician",
-      attack: 2500,
-    },
-    {
-      ...newSearchable(2, "Blue-Eyes White Dragon"),
-      archetype: "Blue-Eyes",
-      attack: 3000,
-    },
-  ]
-
-  const index = buildCardIndex(cards)
-  const { results } = findMatches("dark magician", index)
-
-  assertEquals(results[0].archetype, "Dark Magician")
-  assertEquals(results[0].attack, 2500)
-})
-
 Deno.test({
   name: "search",
   permissions: webPermissions,

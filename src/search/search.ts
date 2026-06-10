@@ -61,10 +61,10 @@ export function debugInfoToString(info: SearchDebugInfo): string {
   return rows.join("\n")
 }
 
-export function findMatches<TCard extends Searchable>(
+export function findMatches(
   query: string,
-  index: Index<TCard>,
-): { results: TCard[]; debug: SearchDebugInfo } {
+  index: Index,
+): { results: Searchable[]; debug: SearchDebugInfo } {
   const { exact, initials, ngrams } = index
   const debug = initSearchDebugInfo(query)
 
@@ -72,9 +72,9 @@ export function findMatches<TCard extends Searchable>(
 
   // Maintain ordered results in an array. A separate Set is only used for fast duplicate detection,
   // not as the data structure that determines result order.
-  const results: TCard[] = []
+  const results: Searchable[] = []
   const resultSet = new Set<number>()
-  const append = (card: TCard) => {
+  const append = (card: Searchable) => {
     const key = card.id
     if (resultSet.has(key) || results.length >= RESULTS_LIMIT) {
       return
@@ -135,11 +135,11 @@ export function findMatches<TCard extends Searchable>(
   }
 }
 
-function fuzzyMatching<TCard extends Searchable>(
+function fuzzyMatching(
   query: string,
-  index: Index<TCard>,
+  index: Index,
   resultSet: Set<number>,
-  append: (card: TCard) => void,
+  append: (card: Searchable) => void,
   debug: SearchDebugInfo,
 ) {
   const { words, wordTree, wordTrie } = index
@@ -148,9 +148,9 @@ function fuzzyMatching<TCard extends Searchable>(
   const resultsNeeded = RESULTS_LIMIT - resultSet.size
   let potentialCards = 0
 
-  const fuzzyResults = new Map<number, FuzzyCardScores<TCard>>()
+  const fuzzyResults = new Map<number, FuzzyCardScores<Searchable>>()
 
-  function getOrCreateFuzzyScores(card: TCard): FuzzyCardScores<TCard> {
+  function getOrCreateFuzzyScores(card: Searchable): FuzzyCardScores<Searchable> {
     const key = card.id
     let scores = fuzzyResults.get(key)
     if (scores === undefined) {
@@ -294,8 +294,8 @@ function bkQuality(queryWord: string, foundWord: string, distance: number) {
  * @param queryWordIndex The position of the query word in the input
  * @param queryWordInterpreted The word we think the query word could be in this card name.
  */
-function recordWordMatch<TCard extends Searchable>(
-  cardScores: FuzzyCardScores<TCard>,
+function recordWordMatch(
+  cardScores: FuzzyCardScores<Searchable>,
   queryWordIndex: number,
   queryWordInterpreted: string,
 ) {
@@ -346,17 +346,17 @@ function orderedMatchScore(orderedMatchCandidates: WordSpan[][], debug: SearchDe
   return score
 }
 
-function buildNgramCandidates<TCard extends Searchable>(
+function buildNgramCandidates(
   query: string,
-  ngrams: Map<string, TCard[]>,
+  ngrams: Map<string, Searchable[]>,
   resultSet: Set<number>,
-): { card: TCard; score: number }[] {
+): { card: Searchable; score: number }[] {
   if (query.length < NGRAM_SIZE) {
     return []
   }
 
   const queryNgrams = generateNgrams(query, NGRAM_SIZE)
-  const cardScores = new Map<TCard, { card: TCard; score: number }>()
+  const cardScores = new Map<Searchable, { card: Searchable; score: number }>()
 
   for (const ngram of queryNgrams) {
     const cards = ngrams.get(ngram) ?? []
@@ -381,8 +381,8 @@ function buildNgramCandidates<TCard extends Searchable>(
     )
 }
 
-type FuzzyCardScores<TCard extends Searchable> = {
-  card: TCard
+type FuzzyCardScores<S extends Searchable> = {
+  card: S
   overlapTotal: number
   orderedQuality?: number
   prefixQuality: number
@@ -394,10 +394,10 @@ type FuzzyCardScores<TCard extends Searchable> = {
   inputToPossibleSpans: WordSpan[][]
 }
 
-function createFuzzyCardScores<TCard extends Searchable>(
-  card: TCard,
+function createFuzzyCardScores(
+  card: Searchable,
   queryWordCount: number,
-): FuzzyCardScores<TCard> {
+): FuzzyCardScores<Searchable> {
   return {
     card,
     overlapTotal: 0,
@@ -408,11 +408,11 @@ function createFuzzyCardScores<TCard extends Searchable>(
   }
 }
 
-function fuzzySort<TCard extends Searchable>(
-  items: FuzzyCardScores<TCard>[],
+function fuzzySort(
+  items: FuzzyCardScores<Searchable>[],
   queryWords: string[],
   debug: SearchDebugInfo,
-): FuzzyCardScores<TCard>[] {
+): FuzzyCardScores<Searchable>[] {
 
   items.sort((a, b) => {
     // Prefer cards with more overlapping words.

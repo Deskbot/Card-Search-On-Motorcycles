@@ -4,9 +4,9 @@ import { BKTree, BKTreeNode, buildBKTree } from "./bkTree.ts"
 import { generateNgrams } from "./ngrams.ts"
 import { NGRAM_SIZE } from "./search-config.ts"
 import { buildTrie, Trie } from "./trie.ts"
-import { Searchable, SerializableSearchable } from "./types.ts"
+import { Searchable } from "./types.ts"
 
-export type IndexFile<TCard extends Searchable = Searchable> = {
+export type IndexFile = {
   version: 2
   fetchedAt: string
   exact: Record<string, number[]>
@@ -15,17 +15,17 @@ export type IndexFile<TCard extends Searchable = Searchable> = {
   ngrams: Record<string, number[]>
   wordTree: SerializableBKTree
   wordTrie: Trie
-  cards: SerializableSearchable<TCard>[]
+  cards: Searchable[]
 }
 
-export type Index<TCard extends Searchable = Searchable> = {
-  exact: Map<string, TCard[]>
-  initials: Map<string, TCard[]>
-  words: Map<string, TCard[]>
-  ngrams: Map<string, TCard[]>
+export type Index = {
+  exact: Map<string, Searchable[]>
+  initials: Map<string, Searchable[]>
+  words: Map<string, Searchable[]>
+  ngrams: Map<string, Searchable[]>
   wordTree: BKTree
   wordTrie: Trie
-  cards: TCard[]
+  cards: Searchable[]
 }
 
 type SerializableBKTree = {
@@ -38,13 +38,13 @@ type SerializableBKTreeNode = {
   children: Record<number, SerializableBKTreeNode>
 }
 
-export function buildCardIndex<TCard extends Searchable>(cardsData: Iterable<TCard>): Index<TCard> {
-  const exact = new Map<string, TCard[]>()
-  const initials = new Map<string, TCard[]>()
-  const words = new Map<string, TCard[]>()
-  const ngrams = new Map<string, TCard[]>()
+export function buildCardIndex(cardsData: Iterable<Searchable>): Index {
+  const exact = new Map<string, Searchable[]>()
+  const initials = new Map<string, Searchable[]>()
+  const words = new Map<string, Searchable[]>()
+  const ngrams = new Map<string, Searchable[]>()
   const allWords = new Set<string>()
-  const cards: TCard[] = []
+  const cards: Searchable[] = []
 
   for (const card of cardsData) {
     const exactList = exact.get(card.norm) ?? []
@@ -84,15 +84,13 @@ export function buildCardIndex<TCard extends Searchable>(cardsData: Iterable<TCa
   }
 }
 
-export function indexToFile<TCard extends Searchable>(index: Index<TCard>): IndexFile<TCard> {
+export function indexToFile(index: Index): IndexFile {
   const { exact, initials, words, ngrams, cards } = index
 
-  const cardsSerializable = cards.map(serializeCardInfo)
-
-  const cardIndex = new Map<TCard, number>()
+  const cardIndex = new Map<Searchable, number>()
   cards.forEach((card, idx) => cardIndex.set(card, idx))
 
-  function getIndexOrThrow(card: TCard): number {
+  function getIndexOrThrow(card: Searchable): number {
     const idx = cardIndex.get(card)
     if (idx === undefined) {
       throw new Error(`Card not found in index cache: ${card.name}`)
@@ -129,30 +127,30 @@ export function indexToFile<TCard extends Searchable>(index: Index<TCard>): Inde
     ngrams: ngramsObj,
     wordTree: serializeBKTree(index.wordTree),
     wordTrie: index.wordTrie,
-    cards: cardsSerializable,
+    cards,
   }
 }
 
-export function indexFileToIndex<TCard extends Searchable>(
-  indexCache: IndexFile<TCard>,
-): Index<TCard> {
-  const cards = indexCache.cards.map(deserializeCardInfo)
+export function indexFileToIndex(
+  indexCache: IndexFile,
+): Index {
+  const cards = indexCache.cards
 
-  const exact = new Map<string, TCard[]>()
+  const exact = new Map<string, Searchable[]>()
   for (const [key, indexes] of Object.entries(indexCache.exact)) {
     exact.set(key, indexes.map((idx) => cards[idx]))
   }
-  const initials = new Map<string, TCard[]>()
+  const initials = new Map<string, Searchable[]>()
   if (typeof indexCache.initials === "object" && indexCache.initials !== null) {
     for (const [key, indexes] of Object.entries(indexCache.initials)) {
       initials.set(key, indexes.map((idx) => cards[idx]))
     }
   }
-  const words = new Map<string, TCard[]>()
+  const words = new Map<string, Searchable[]>()
   for (const [word, indexes] of Object.entries(indexCache.words)) {
     words.set(word, indexes.map((idx) => cards[idx]))
   }
-  const ngrams = new Map<string, TCard[]>()
+  const ngrams = new Map<string, Searchable[]>()
   if (typeof indexCache.ngrams === "object" && indexCache.ngrams !== null) {
     for (const [ngram, indexes] of Object.entries(indexCache.ngrams)) {
       ngrams.set(ngram, indexes.map((idx) => cards[idx]))
@@ -192,18 +190,4 @@ export function deserializeBKTree(tree: SerializableBKTree): BKTree {
   }
 
   return { root: tree.root === null ? null : deserializeNode(tree.root) }
-}
-
-export function serializeCardInfo<TCard extends Searchable>(
-  card: TCard,
-): SerializableSearchable<TCard> {
-  return {
-    ...card
-  }
-}
-
-export function deserializeCardInfo<TCard extends Searchable>(card: SerializableSearchable<TCard>): TCard {
-  return {
-    ...card
-  }
 }
