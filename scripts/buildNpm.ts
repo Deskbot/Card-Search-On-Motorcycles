@@ -10,9 +10,9 @@ const denoConfig = JSON.parse(await Deno.readTextFile("deno.json")) as {
 
 await build({
   entryPoints: [
-    { name: ".", path: "./src/exports.ts" },
-    { name: "./backend", path: "./src/backend.ts" },
-    { name: "./yugioh", path: "./src/yugioh.ts" },
+    { name: ".", path: "./src/search/mod.ts" },
+    { name: "./data", path: "./src/data/mod.ts" },
+    { name: "./ydk", path: "./src/data/mod.ts" },
     { name: "./cli", path: "./src/cli.ts" },
   ],
   outDir: "./npm",
@@ -20,6 +20,9 @@ await build({
     name: "card-search-on-motorcycles",
     version: denoConfig.version,
   },
+
+  // disable CommonJS output
+  scriptModule: false,
 
   // Create compatibility for globals provided by Deno, including `console` and `performance`
   shims: {
