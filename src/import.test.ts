@@ -14,11 +14,6 @@ const webPermissions: Deno.PermissionOptionsObject = {
   sys: false,
 }
 
-type CustomCard = Searchable & {
-  archetype: string
-  attack: number
-}
-
 Deno.test({
   name: "search",
   permissions: webPermissions,
