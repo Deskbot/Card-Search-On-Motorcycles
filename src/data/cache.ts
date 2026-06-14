@@ -162,8 +162,8 @@ export async function writeIndexCacheGzip(filePath: string, cache: IndexFile): P
   await writeFilePromise
 }
 
-export async function readIndexCacheGzip(
-  filePath: string,
+export async function readFile(
+  filePath: string
 ): Promise<ReadableStream<Uint8Array<ArrayBuffer>>> {
   const file = await Deno.open(filePath)
   return file.readable

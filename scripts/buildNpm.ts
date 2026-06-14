@@ -21,24 +21,6 @@ await build({
     version: denoConfig.version,
     type: "module",
     types: "./esm/search/mod.d.ts",
-    exports: {
-      ".": {
-        import: "./esm/search/mod.js",
-        types: "./esm/search/mod.d.ts",
-      },
-      "./data": {
-        import: "./esm/data/mod.js",
-        types: "./esm/data/mod.d.ts",
-      },
-      "./ydk": {
-        import: "./esm/ydk/ydk.js",
-        types: "./esm/ydk/ydk.d.ts",
-      },
-      "./cli": {
-        import: "./esm/cli.js",
-        types: "./esm/cli.d.ts",
-      },
-    },
   },
 
   // disable CommonJS output
