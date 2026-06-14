@@ -7,7 +7,6 @@ import { buildTrie, Trie } from "./trie.ts"
 import { Searchable } from "./types.ts"
 
 export type IndexFile = {
-  ids: Record<number, number>
   exact: Record<string, number[]>
   initials: Record<string, number[]>
   words: Record<string, number[]>
@@ -18,7 +17,6 @@ export type IndexFile = {
 }
 
 export type Index = {
-  ids: Map<number, Searchable>
   exact: Map<string, Searchable[]>
   initials: Map<string, Searchable[]>
   words: Map<string, Searchable[]>
@@ -39,7 +37,6 @@ type SerializableBKTreeNode = {
 }
 
 export function buildCardIndex(cardsData: Iterable<Searchable>): Index {
-  const ids  = new Map<number, Searchable>()
   const exact = new Map<string, Searchable[]>()
   const initials = new Map<string, Searchable[]>()
   const words = new Map<string, Searchable[]>()
@@ -48,8 +45,6 @@ export function buildCardIndex(cardsData: Iterable<Searchable>): Index {
   const cards: Searchable[] = []
 
   for (const card of cardsData) {
-    ids.set(card.id, card)
-
     const exactList = exact.get(card.norm) ?? []
     exactList.push(card)
     exact.set(card.norm, exactList)
@@ -77,7 +72,6 @@ export function buildCardIndex(cardsData: Iterable<Searchable>): Index {
   }
 
   return {
-    ids,
     exact,
     initials,
     words,
@@ -89,7 +83,7 @@ export function buildCardIndex(cardsData: Iterable<Searchable>): Index {
 }
 
 export function indexToFile(index: Index): IndexFile {
-  const { ids, exact, initials, words, ngrams, cards } = index
+  const { exact, initials, words, ngrams, cards } = index
 
   const cardIndex = new Map<Searchable, number>()
   cards.forEach((card, idx) => cardIndex.set(card, idx))
@@ -100,11 +94,6 @@ export function indexToFile(index: Index): IndexFile {
       throw new Error(`Card not found in index cache: ${card.name}`)
     }
     return idx
-  }
-
-  const idsObj: Record<string, number> = {}
-  for (const [id, card] of ids.entries()) {
-    idsObj[id] = getIndexOrThrow(card)
   }
 
   const exactObj: Record<string, number[]> = {}
@@ -128,7 +117,6 @@ export function indexToFile(index: Index): IndexFile {
   }
 
   return {
-    ids: idsObj,
     exact: exactObj,
     initials: initialsObj,
     words: wordsObj,
@@ -150,11 +138,6 @@ export function indexFileToIndex(
       throw new Error(`Card index ${idx} is out of bounds`)
     }
     return card
-  }
-
-  const ids = new Map<number, Searchable>()
-  for (const [idStr, idx] of Object.entries(indexCache.ids)) {
-    ids.set(Number(idStr), fromIndex(idx))
   }
 
   const exact = new Map<string, Searchable[]>()
@@ -180,7 +163,7 @@ export function indexFileToIndex(
   const wordTree = deserializeBKTree(indexCache.wordTree)
   const wordTrie = indexCache.wordTrie
 
-  return { ids, exact, initials, words, ngrams, wordTree, wordTrie, cards }
+  return { exact, initials, words, ngrams, wordTree, wordTrie, cards }
 }
 
 export function serializeBKTree(tree: BKTree): SerializableBKTree {
