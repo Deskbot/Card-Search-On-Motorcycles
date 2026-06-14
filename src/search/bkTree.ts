@@ -11,6 +11,16 @@ export type BKTree = {
   root: BKTreeNode | null
 }
 
+export type SerializableBKTree = {
+  root: SerializableBKTreeNode | null
+}
+
+export type SerializableBKTreeNode = {
+  word: string
+  maxChildDistance: number
+  children: Record<number, SerializableBKTreeNode>
+}
+
 function getMaxDepth(tree: BKTree): number {
   if (!tree.root) return 0
   function depth(node: BKTreeNode): number {
@@ -117,4 +127,34 @@ export function searchBKTree(
   }
 
   return results
+}
+
+export function serializeBKTree(tree: BKTree): SerializableBKTree {
+  if (!tree.root) {
+    return { root: null }
+  }
+
+  function serializeNode(node: BKTreeNode): SerializableBKTreeNode {
+    const children: Record<number, SerializableBKTreeNode> = {}
+    for (const [distance, child] of node.children.entries()) {
+      children[distance] = serializeNode(child)
+    }
+    return { word: node.word, maxChildDistance: node.maxChildDistance, children }
+  }
+
+  return { root: serializeNode(tree.root) }
+}
+
+export function deserializeBKTree(tree: SerializableBKTree): BKTree {
+  function deserializeNode(nodeRecord: SerializableBKTreeNode): BKTreeNode {
+    const children = new Map<number, BKTreeNode>()
+
+    for (const [distanceKey, childRecord] of Object.entries(nodeRecord.children)) {
+      const distance = Number(distanceKey)
+      children.set(distance, deserializeNode(childRecord))
+    }
+    return { word: nodeRecord.word, children, maxChildDistance: nodeRecord.maxChildDistance }
+  }
+
+  return { root: tree.root === null ? null : deserializeNode(tree.root) }
 }

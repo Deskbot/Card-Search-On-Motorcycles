@@ -1,6 +1,6 @@
 // do not rename this file to index.ts
 
-import { BKTree, BKTreeNode, buildBKTree } from "./bkTree.ts"
+import { BKTree, buildBKTree, deserializeBKTree, SerializableBKTree, serializeBKTree } from "./bkTree.ts"
 import { generateNgrams } from "./ngrams.ts"
 import { NGRAM_SIZE } from "./search-config.ts"
 import { buildTrie, Trie } from "./trie.ts"
@@ -24,16 +24,6 @@ export type Index = {
   wordTree: BKTree
   wordTrie: Trie
   cards: Searchable[]
-}
-
-type SerializableBKTree = {
-  root: SerializableBKTreeNode | null
-}
-
-type SerializableBKTreeNode = {
-  word: string
-  maxChildDistance: number
-  children: Record<number, SerializableBKTreeNode>
 }
 
 export function buildCardIndex(cardsData: Iterable<Searchable>): Index {
@@ -164,34 +154,4 @@ export function indexFileToIndex(
   const wordTrie = indexCache.wordTrie
 
   return { exact, initials, words, ngrams, wordTree, wordTrie, cards }
-}
-
-export function serializeBKTree(tree: BKTree): SerializableBKTree {
-  if (!tree.root) {
-    return { root: null }
-  }
-
-  function serializeNode(node: BKTreeNode): SerializableBKTreeNode {
-    const children: Record<number, SerializableBKTreeNode> = {}
-    for (const [distance, child] of node.children.entries()) {
-      children[distance] = serializeNode(child)
-    }
-    return { word: node.word, maxChildDistance: node.maxChildDistance, children }
-  }
-
-  return { root: serializeNode(tree.root) }
-}
-
-export function deserializeBKTree(tree: SerializableBKTree): BKTree {
-  function deserializeNode(nodeRecord: SerializableBKTreeNode): BKTreeNode {
-    const children = new Map<number, BKTreeNode>()
-
-    for (const [distanceKey, childRecord] of Object.entries(nodeRecord.children)) {
-      const distance = Number(distanceKey)
-      children.set(distance, deserializeNode(childRecord))
-    }
-    return { word: nodeRecord.word, children, maxChildDistance: nodeRecord.maxChildDistance }
-  }
-
-  return { root: tree.root === null ? null : deserializeNode(tree.root) }
 }
