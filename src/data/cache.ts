@@ -1,8 +1,8 @@
 import { buildCardIndex, Index, IndexFile, indexFileToIndex, indexToFile } from "../search/indexing.ts"
 import { Searchable } from "../search/types.ts"
+import { fetchCardData } from "./data.ts"
 
 export const DEFAULT_CACHE_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000 // 7 days
-export const INDEX_CACHE_VERSION = 2
 
 export type CardCacheFile<S extends Searchable = Searchable> = {
   fetchedAt: string
@@ -32,6 +32,12 @@ export type LoadCardIndexOptions =
     indexGzipCacheFile?: string
   }
 
+function defaultLoadCardIndexOptions(): LoadCardIndexOptions {
+  return {
+    fetchCards: fetchCardData,
+  }
+}
+
 export async function loadCardData<S extends Searchable>(options: LoadCardDataOptions<S>): Promise<S[]> {
   if (options.cacheFile !== undefined) {
     const cache = await readCache<S>(options.cacheFile, options)
@@ -50,7 +56,7 @@ export async function loadCardData<S extends Searchable>(options: LoadCardDataOp
   return cards
 }
 
-export async function loadCardIndex(options: LoadCardIndexOptions): Promise<Index> {
+export async function loadCardIndex(options: LoadCardIndexOptions = defaultLoadCardIndexOptions()): Promise<Index> {
   if (options.indexCacheFile !== undefined) {
     const indexCache = await readIndexCache(options.indexCacheFile, options)
     if (indexCache !== undefined) {
@@ -84,7 +90,7 @@ export async function readCache<S extends Searchable>(
   }
 
   const cache = JSON.parse(text) as CardCacheFile<S>
-  if (isExpired(cache.fetchedAt, options.maxAgeMs)) {
+  if (isExpired(new Date(cache.fetchedAt), options.maxAgeMs)) {
     return undefined
   }
   if (!Array.isArray(cache.cards)) {
@@ -106,13 +112,18 @@ export async function readIndexCache(filePath: string, options: CacheReadOptions
     return undefined
   }
 
+  const stats = await Deno.stat(filePath)
+  if (stats.mtime === null) {
+    console.warn("Could not get age of index cache. Treating it as up to date.")
+  }
+
+  // If we have the file age and it's too old, return undefined to indicate we don't have the file cached.
+  if (stats.mtime && isExpired(stats.mtime, options.maxAgeMs)) {
+    return undefined
+  }
+
   const cache = JSON.parse(text) as IndexFile
-  if (cache.version !== INDEX_CACHE_VERSION) {
-    return undefined
-  }
-  if (isExpired(cache.fetchedAt, options.maxAgeMs)) {
-    return undefined
-  }
+
   if (!Array.isArray(cache.cards) || typeof cache.exact !== "object") {
     return undefined
   }
@@ -172,8 +183,8 @@ async function loadCardsForIndex(options: LoadCardIndexOptions): Promise<Searcha
   })
 }
 
-function isExpired(fetchedAt: string, maxAgeMs = DEFAULT_CACHE_MAX_AGE_MS): boolean {
-  const age = Date.now() - new Date(fetchedAt).getTime()
+function isExpired(mtime: Date, maxAgeMs = DEFAULT_CACHE_MAX_AGE_MS): boolean {
+  const age = Date.now() - mtime.getTime()
   return age > maxAgeMs
 }
 
