@@ -166,7 +166,7 @@ async function runQuery(query: string, iterations = ITERATIONS): Promise<{ durat
     const start = performance.now()
     const matches = findMatches(query, index)
 
-    result = matches.results[0].name
+    result = matches[0].name
 
     const duration = performance.now() - start
     durations.push(duration)

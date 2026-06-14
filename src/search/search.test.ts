@@ -3,7 +3,7 @@ import { loadCardIndex } from "../data/cache.ts"
 import { fetchCardData } from "../data/data.ts"
 import { CACHE_MAX_AGE, CLI_CACHE_FILE } from "../testing-config.ts"
 import { Index } from "./indexing.ts"
-import { debugInfoToString, findMatches } from "./search.ts"
+import { debugInfoToString, findMatchesWithDebug } from "./search.ts"
 import { Searchable } from "./types.ts"
 
 const debug = true
@@ -27,7 +27,7 @@ function loadTestIndex(): Promise<Index> {
 }
 
 async function getMatches(query: string): Promise<Searchable[]> {
-  const matches = findMatches(query, await loadTestIndex())
+  const matches = findMatchesWithDebug(query, await loadTestIndex())
 
   if (debug) {
     console.info("Debug Info:", matches.debug.query)

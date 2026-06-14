@@ -70,13 +70,25 @@ export function debugInfoToString(info: SearchDebugInfo): string {
  *               It is better to create an index that does not contain unwanted cards.
  *               This feature is provided for scenarios where the set of wanted cards changes on the fly,
  *               and a building a new index is not practical.
- * @returns
+ * @returns A list of cards that match the query, sorted by closest match first.
  */
 export function findMatches(
   query: string,
   index: Index,
   filter?: (card: Searchable) => boolean,
-): { results: Searchable[]; debug: SearchDebugInfo } {
+): Searchable[] {
+  return findMatchesWithDebug(query, index, filter).results
+}
+
+/**
+ * @see {findMatches} but also returns debug information about the search process.
+ */
+export function findMatchesWithDebug(
+  query: string,
+  index: Index,
+  filter?: (card: Searchable) => boolean,
+): { results: Searchable[]; debug: SearchDebugInfo }
+{
   const { exact, initials, ngrams } = index
   const debug = initSearchDebugInfo(query)
 
