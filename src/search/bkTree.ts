@@ -138,14 +138,22 @@ export function searchBKTree(
     }
 
     // Add any children that could be within the max distance to the list of nodes to check
-    if (distToParent < maxDistToParent) {
-      for (const [distToChild, childNode] of node.children) {
-        if (distToChild >= distToParent - maxDistance) {
-          if (distToChild <= distToParent + maxDistance) {
-            nodes.push(childNode)
-          } else {
-            break
-          }
+    if (distToParent >= maxDistToParent) {
+      continue
+    }
+
+    // iterate through children in order of distance from their parent ascending
+    for (const [distToChild, childNode] of node.children) {
+      // skip any where the distance is too low
+      if (distToChild >= distToParent - maxDistance) {
+
+        // look at any that aren't too close or too far
+        if (distToChild <= distToParent + maxDistance) {
+          nodes.push(childNode)
+
+        } else {
+          // once we have found a child that is too far, no need to look at more children
+          break
         }
       }
     }
