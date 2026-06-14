@@ -117,9 +117,7 @@ export function indexToFile(index: Index): IndexFile {
   }
 }
 
-export function indexFileToIndex(
-  indexCache: IndexFile,
-): Index {
+export function indexFileToIndex(indexCache: IndexFile): Index {
   const cards = indexCache.cards
 
   function fromIndex(idx: number): Searchable {

@@ -1,11 +1,23 @@
 import { shuffle } from "../util/array.ts"
+import { sortedArray, SortedArray } from "./array.ts"
 import { boundedLevenshtein, levenshtein } from "./text.ts"
 
 export type BKTreeNode = {
   word: string
-  children: Map<number, BKTreeNode>
+
+  /**
+   * Children are sorted ascending by distance from the parent.
+   */
+  children: BKChildren
+
+  /**
+   * The highest distance from this node to any of its children.
+   * Used to reduce the amount of checking while searching the tree.
+   */
   maxChildDistance: number
 }
+
+export type BKChildren = SortedArray<[number, BKTreeNode]>
 
 export type BKTree = {
   root: BKTreeNode | null
@@ -25,8 +37,8 @@ function getMaxDepth(tree: BKTree): number {
   if (!tree.root) return 0
   function depth(node: BKTreeNode): number {
     let max = 0
-    for (const child of node.children.values()) {
-      max = Math.max(max, depth(child))
+    for (const [_, childNode] of node.children) {
+      max = Math.max(max, depth(childNode))
     }
     return max + 1
   }
@@ -58,6 +70,21 @@ export function buildBKTree(words: Set<string>): Readonly<BKTree> {
   return tree
 }
 
+function newNode(word: string): BKTreeNode {
+  return {
+    word,
+    children: newChildren(),
+    maxChildDistance: 0
+  }
+}
+
+/**
+ * @returns Map sorted by distance from the parent node, closest first.
+ */
+function newChildren(): BKChildren {
+  return sortedArray((edge1, edge2) => edge1[0] - edge2[0])
+}
+
 function insertBKTree(tree: BKTree, word: string): void {
   if (!tree.root) {
     tree.root = newNode(word)
@@ -69,22 +96,15 @@ function insertBKTree(tree: BKTree, word: string): void {
     const distance = levenshtein(word, node.word)
     node.maxChildDistance = Math.max(node.maxChildDistance, distance)
 
-    const child = node.children.get(distance)
+    const child = node.children.array.find(([d]) => d === distance)
     if (child) {
-      node = child
+      const [_, childNode] = child
+      node = childNode
       continue
     }
 
-    node.children.set(distance, newNode(word))
+    node.children.set([distance, newNode(word)])
     break
-  }
-}
-
-function newNode(word: string) {
-  return {
-    word,
-    children: new Map(),
-    maxChildDistance: 0,
   }
 }
 
@@ -120,11 +140,12 @@ export function searchBKTree(
     // Add any children that could be within the max distance to the list of nodes to check
     if (distToParent < maxDistToParent) {
       for (const [distToChild, childNode] of node.children) {
-        if (
-          distToChild + maxDistance >= distToParent &&
-          distToChild - maxDistance <= distToParent
-        ) {
-          nodes.push(childNode)
+        if (distToChild >= distToParent - maxDistance) {
+          if (distToChild <= distToParent + maxDistance) {
+            nodes.push(childNode)
+          } else {
+            break
+          }
         }
       }
     }
@@ -140,7 +161,7 @@ export function serializeBKTree(tree: BKTree): SerializableBKTree {
 
   function serializeNode(node: BKTreeNode): SerializableBKTreeNode {
     const children: Record<number, SerializableBKTreeNode> = {}
-    for (const [distance, child] of node.children.entries()) {
+    for (const [distance, child] of node.children.array) {
       children[distance] = serializeNode(child)
     }
     return { word: node.word, maxChildDistance: node.maxChildDistance, children }
@@ -151,11 +172,11 @@ export function serializeBKTree(tree: BKTree): SerializableBKTree {
 
 export function deserializeBKTree(tree: SerializableBKTree): BKTree {
   function deserializeNode(nodeRecord: SerializableBKTreeNode): BKTreeNode {
-    const children = new Map<number, BKTreeNode>()
+    const children = newChildren()
 
     for (const [distanceKey, childRecord] of Object.entries(nodeRecord.children)) {
       const distance = Number(distanceKey)
-      children.set(distance, deserializeNode(childRecord))
+      children.set([distance, deserializeNode(childRecord)])
     }
     return { word: nodeRecord.word, children, maxChildDistance: nodeRecord.maxChildDistance }
   }

@@ -197,6 +197,8 @@ Deno.test({
 
     await writeCsv(LATEST_FILE, results)
 
+    results.sort((a, b) => baseline.get(b.id)! - baseline.get(a.id)!)
+
     console.log("Performance results:")
     for (const result of results) {
       const baselineValue = baseline.get(result.id)
