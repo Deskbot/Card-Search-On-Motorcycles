@@ -39,6 +39,13 @@ export function levenshtein(a: string, b: string): number {
   return matrix[a.length][b.length]
 }
 
+/**
+ * Find the edit distance between two strings, but stop calculating if the distance exceeds maxDistance.
+ * @param a The first string
+ * @param b The second string
+ * @param maxDistance The maximum edit distance to consider
+ * @returns The edit distance between the two strings, or the max distance +1 if over the max distance.
+ */
 export function boundedLevenshtein(a: string, b: string, maxDistance: number): number {
   const aLength = a.length
   const bLength = b.length

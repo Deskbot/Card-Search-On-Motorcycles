@@ -67,16 +67,22 @@ function insertBKTree(tree: BKTree, word: string): void {
 
     node.children.set(distance, {
       word,
-      children: new Map<number, BKTreeNode>(),
+      children: new Map(),
       maxChildDistance: 0,
     })
     break
   }
 }
 
+/**
+ * @param tree The tree to search
+ * @param input The text to search for similar words to
+ * @param maxDistance The maximum edit distance from the input for a word to be returned
+ * @returns Words in the tree that are within the maximum edit distance from the input, along with their edit distance
+ */
 export function searchBKTree(
   tree: Readonly<BKTree>,
-  term: string,
+  input: string,
   maxDistance: number,
 ): { word: string; distance: number }[] {
   const results: { word: string; distance: number }[] = []
@@ -88,19 +94,24 @@ export function searchBKTree(
   while (nodes.length > 0) {
     const node = nodes.pop()!
 
-    const levenshteinCutOff = maxDistance + node.maxChildDistance
+    const maxDistToParent = maxDistance + node.maxChildDistance
 
-    const distance = boundedLevenshtein(term, node.word, levenshteinCutOff)
-    if (distance <= maxDistance) {
-      results.push({ word: node.word, distance })
+    const distToParent = boundedLevenshtein(input, node.word, maxDistToParent)
+
+    // If the distance to the parent is within the max distance, add it to the results
+    if (distToParent <= maxDistance) {
+      results.push({ word: node.word, distance: distToParent })
     }
 
-    for (const [childDistance, childNode] of node.children) {
-      if (
-        childDistance >= distance - maxDistance &&
-        childDistance <= distance + maxDistance
-      ) {
-        nodes.push(childNode)
+    // Add any children that could be within the max distance to the list of nodes to check
+    if (distToParent < maxDistToParent) {
+      for (const [distToChild, childNode] of node.children) {
+        if (
+          distToChild + maxDistance >= distToParent &&
+          distToChild - maxDistance <= distToParent
+        ) {
+          nodes.push(childNode)
+        }
       }
     }
   }
