@@ -6,8 +6,8 @@
   },
   "exports": {
     ".": "./src/search/mod.ts",
-    "./data": "./src/data/mod.ts",
-    "./ydk": "./src/ydk/mod.ts"
+    "./cache": "./src/cache/mod.ts",
+    "./ygopro": "./src/ydk/mod.ts"
   },
   "imports": {
     "@deno/dnt": "jsr:@deno/dnt@^0.42.3",

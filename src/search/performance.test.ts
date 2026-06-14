@@ -1,8 +1,8 @@
 import { assertEquals } from "@std/assert/equals"
-import { loadCardIndex } from "../data/cache.ts"
-import { fetchCardData } from "../data/data.ts"
+import { loadCardIndex } from "../cache/cache.ts"
 import { Index } from "../search/indexing.ts"
 import { CLI_CACHE_FILE, CLI_CACHE_PATH, CLI_INDEX_CACHE_FILE, CLI_INDEX_CACHE_GZIP } from "../testing-config.ts"
+import { fetchCardData } from "../ygopro/ygopro.ts"
 import { median } from "./math.ts"
 import { findMatches } from "./search.ts"
 

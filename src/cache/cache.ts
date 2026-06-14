@@ -1,6 +1,6 @@
 import { buildCardIndex, Index, IndexFile, indexFileToIndex, indexToFile } from "../search/indexing.ts"
 import { Searchable } from "../search/types.ts"
-import { fetchCardData } from "./data.ts"
+import { fetchCardData } from "../ygopro/ygopro.ts"
 
 export const DEFAULT_CACHE_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000 // 7 days
 
@@ -162,21 +162,17 @@ export async function writeIndexCacheGzip(filePath: string, cache: IndexFile): P
   await writeFilePromise
 }
 
-export async function readFile(
-  filePath: string
-): Promise<ReadableStream<Uint8Array<ArrayBuffer>>> {
+export async function readFile(filePath: string): Promise<ReadableStream<Uint8Array<ArrayBuffer>>> {
   const file = await Deno.open(filePath)
   return file.readable
 }
 
 async function loadCardsForIndex(options: LoadCardIndexOptions): Promise<Searchable[]> {
   if (options.fetchCards === undefined) {
-    throw new Error(
-      "loadCardIndex requires cards or fetchCards when no valid index cache exists.",
-    )
+    throw new Error("loadCardIndex requires cards or fetchCards when no valid index cache exists.")
   }
 
-  return await loadCardData({
+  return loadCardData({
     cacheFile: options.cardDataCacheFile,
     fetchCards: options.fetchCards,
     maxAgeMs: options.maxAgeMs,
