@@ -4,22 +4,22 @@ import { fetchCardData } from "../ygopro/ygopro.ts"
 
 export const DEFAULT_CACHE_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000 // 7 days
 
-export type CardCacheFile<S extends Searchable = Searchable> = {
+export type CardCacheFile<T> = {
   fetchedAt: string
-  cards: S[]
+  cards: T[]
 }
 
 export type CacheReadOptions = {
   maxAgeMs?: number
 }
 
-export type LoadCardDataOptions<S extends Searchable = Searchable> =
+export type LoadCardDataOptions<T> =
   & CacheReadOptions
   & {
     cacheFile?: string
-    fetchCards: () => Promise<S[]>
-    serializeCardInfo?: (card: S) => unknown
-    deserializeCardInfo?: (data: unknown) => S
+    fetchCards: () => Promise<T[]>
+    serializeCardInfo?: (card: T) => unknown
+    deserializeCardInfo?: (data: unknown) => T
   }
 
 export type LoadCardIndexOptions =
@@ -38,11 +38,11 @@ function defaultLoadCardIndexOptions(): LoadCardIndexOptions {
   }
 }
 
-export async function loadCardData<S extends Searchable>(options: LoadCardDataOptions<S>): Promise<S[]> {
+export async function loadCardData<T>(options: LoadCardDataOptions<T>): Promise<T[]> {
   if (options.cacheFile !== undefined) {
-    const cache = await readCache<S>(options.cacheFile, options)
+    const cache = await readCache<T>(options.cacheFile, options)
     if (cache !== undefined) {
-      return cache.cards.map((card) => ({ ...card })) as S[]
+      return cache.cards.map((card) => ({ ...card })) as T[]
     }
   }
 
@@ -50,7 +50,7 @@ export async function loadCardData<S extends Searchable>(options: LoadCardDataOp
   if (options.cacheFile !== undefined) {
     await writeCache(options.cacheFile, {
       fetchedAt: new Date().toISOString(),
-      cards: cards.map((card) => ({ ...card })),
+      cards,
     })
   }
   return cards
@@ -78,10 +78,7 @@ export async function loadCardIndex(options: LoadCardIndexOptions = defaultLoadC
   return index
 }
 
-export async function readCache<S extends Searchable>(
-  filePath: string,
-  options: CacheReadOptions = {},
-): Promise<CardCacheFile<S> | undefined> {
+export async function readCache<T>(filePath: string, options: CacheReadOptions = {}): Promise<CardCacheFile<T> | undefined> {
   let text: string
   try {
     text = await Deno.readTextFile(filePath)
@@ -89,7 +86,7 @@ export async function readCache<S extends Searchable>(
     return undefined
   }
 
-  const cache = JSON.parse(text) as CardCacheFile<S>
+  const cache = JSON.parse(text) as CardCacheFile<T>
   if (isExpired(new Date(cache.fetchedAt), options.maxAgeMs)) {
     return undefined
   }
@@ -99,7 +96,7 @@ export async function readCache<S extends Searchable>(
   return cache
 }
 
-export async function writeCache(filePath: string, cache: CardCacheFile<Searchable>): Promise<void> {
+export async function writeCache<T>(filePath: string, cache: CardCacheFile<T>): Promise<void> {
   await ensureParentDir(filePath)
   await Deno.writeTextFile(filePath, JSON.stringify(cache))
 }

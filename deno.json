@@ -4,6 +4,9 @@
   "compilerOptions": {
     "lib": ["deno.worker"]
   },
+  "exclude": [
+    "npm"
+  ],
   "exports": {
     ".": "./src/search/mod.ts",
     "./cache": "./src/cache/mod.ts",
