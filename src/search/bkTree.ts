@@ -138,7 +138,7 @@ export function searchBKTree(
     }
 
     // Add any children that could be within the max distance to the list of nodes to check
-    if (distToParent >= maxDistToParent) {
+    if (distToParent > maxDistToParent) {
       continue
     }
 

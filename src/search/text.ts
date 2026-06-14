@@ -17,26 +17,32 @@ export type WordSpans = {
 }
 
 export function levenshtein(a: string, b: string): number {
-  const matrix: number[][] = new Array(a.length + 1)
-  for (let i = 0; i <= a.length; i++) {
-    const arr = new Array(b.length + 1)
-    arr[0] = i
-    matrix[i] = arr
+  const aLength = a.length
+  const bLength = b.length
+  let previous = new Array<number>(bLength + 1)
+  let current = new Array<number>(bLength + 1)
+
+  for (let j = 0; j <= bLength; j++) {
+    previous[j] = j
   }
-  for (let j = 0; j <= b.length; j++) {
-    matrix[0][j] = j
-  }
-  for (let i = 1; i <= a.length; i++) {
-    for (let j = 1; j <= b.length; j++) {
+
+  for (let i = 1; i <= aLength; i++) {
+    current[0] = i
+    for (let j = 1; j <= bLength; j++) {
       const cost = a[i - 1] === b[j - 1] ? 0 : 1
-      matrix[i][j] = Math.min(
-        matrix[i - 1][j] + 1,
-        matrix[i][j - 1] + 1,
-        matrix[i - 1][j - 1] + cost,
+      current[j] = Math.min(
+        previous[j] + 1,
+        current[j - 1] + 1,
+        previous[j - 1] + cost,
       )
     }
+
+    const temp = previous
+    previous = current
+    current = temp
   }
-  return matrix[a.length][b.length]
+
+  return previous[bLength]
 }
 
 /**
@@ -55,8 +61,8 @@ export function boundedLevenshtein(a: string, b: string, maxDistance: number): n
     return overMaxDistance
   }
 
-  const previous = new Array<number>(bLength + 1)
-  const current = new Array<number>(bLength + 1)
+  let previous = new Array<number>(bLength + 1)
+  let current = new Array<number>(bLength + 1)
 
   for (let j = 0; j <= bLength; j++) {
     previous[j] = j
@@ -90,9 +96,9 @@ export function boundedLevenshtein(a: string, b: string, maxDistance: number): n
       return overMaxDistance
     }
 
-    for (let j = 0; j <= bLength; j++) {
-      previous[j] = current[j]
-    }
+    const temp = previous
+    previous = current
+    current = temp
   }
 
   const distance = previous[bLength]

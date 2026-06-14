@@ -1,6 +1,6 @@
 export type SortedArray<T> = {
   readonly array: T[]
-  get(key: T): T | undefined
+  getIndex(val: T): number
   set(val: T): void
   [Symbol.iterator](): IterableIterator<T>
 }
@@ -17,7 +17,7 @@ class SortedArrayImpl<T> implements SortedArray<T> {
     return this.#array
   }
 
-  set(val: T): void {
+  getIndex(val: T) {
     let low = 0
     let high = this.#array.length
 
@@ -30,31 +30,17 @@ class SortedArrayImpl<T> implements SortedArray<T> {
       }
     }
 
-    if (low === this.#array.length) {
-      this.#array.push(val)
-    } else {
-      this.#array.splice(low, 0, val)
-    }
+    return low
   }
 
-  get(key: T): T | undefined {
-    let low = 0
-    let high = this.#array.length
+  set(val: T): void {
+    const index = this.getIndex(val)
 
-    while (low < high) {
-      const mid = (low + high) >>> 1
-      const item = this.#array[mid]
-      const comparison = this.#comparator(key, item)
-      if (comparison < 0) {
-        high = mid
-      } else if (comparison > 0) {
-        low = mid + 1
-      } else {
-        return item
-      }
+    if (index === this.#array.length) {
+      this.#array.push(val)
+    } else {
+      this.#array.splice(index, 0, val)
     }
-
-    return undefined
   }
 
   [Symbol.iterator](): IterableIterator<T> {
