@@ -60,7 +60,7 @@ export function buildBKTree(words: Set<string>): Readonly<BKTree> {
 
 function insertBKTree(tree: BKTree, word: string): void {
   if (!tree.root) {
-    tree.root = { word, children: new Map<number, BKTreeNode>(), maxChildDistance: 0 }
+    tree.root = newNode(word)
     return
   }
 
@@ -75,12 +75,16 @@ function insertBKTree(tree: BKTree, word: string): void {
       continue
     }
 
-    node.children.set(distance, {
-      word,
-      children: new Map(),
-      maxChildDistance: 0,
-    })
+    node.children.set(distance, newNode(word))
     break
+  }
+}
+
+function newNode(word: string) {
+  return {
+    word,
+    children: new Map(),
+    maxChildDistance: 0,
   }
 }
 
