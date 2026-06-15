@@ -1,7 +1,7 @@
 import { assertEquals } from "@std/assert"
 import { buildCardIndex } from "./search/indexing.ts"
 import { findMatches } from "./search/search.ts"
-import { newSearchable, Searchable } from "./search/types.ts"
+import { newSearchable } from "./search/types.ts"
 
 const webPermissions: Deno.PermissionOptionsObject = {
   env: false,
@@ -23,7 +23,7 @@ Deno.test({
       newSearchable(2, "Blue-Eyes White Dragon"),
     ])
 
-    const { results } = findMatches("dark magician", index)
+    const results = findMatches("dark magician", index)
 
     assertEquals(results[0].id, 1)
     assertEquals(results[0].name, "Dark Magician")

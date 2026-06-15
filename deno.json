@@ -4,10 +4,13 @@
   "compilerOptions": {
     "lib": ["deno.worker"]
   },
+  "exclude": [
+    "npm"
+  ],
   "exports": {
     ".": "./src/search/mod.ts",
-    "./data": "./src/data/mod.ts",
-    "./ydk": "./src/ydk/mod.ts"
+    "./cache": "./src/cache/mod.ts",
+    "./ygopro": "./src/ydk/mod.ts"
   },
   "imports": {
     "@deno/dnt": "jsr:@deno/dnt@^0.42.3",
@@ -23,8 +26,8 @@
     "semiColons": false
   },
   "tasks": {
-    "publish-npm": "deno run -A ./scripts/buildNpm.ts && deno test && npm publish --prefix npm",
-    "cli": "deno run --allow-read --allow-write --allow-net ./src/cli.ts",
-    "test": "deno test --parallel --allow-read --allow-write --allow-net --allow-run && deno check"
+    "publish-npm": "deno run             --allow-read --allow-write                         ./scripts/buildNpm.ts && deno run test && npm publish --prefix npm",
+    "cli":         "deno run             --allow-read --allow-write --allow-net             ./src/cli.ts",
+    "test":        "deno test --parallel --allow-read --allow-write --allow-net --allow-run && deno check"
   }
 }

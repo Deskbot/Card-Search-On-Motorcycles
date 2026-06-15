@@ -9,26 +9,39 @@ const denoConfig = JSON.parse(await Deno.readTextFile("deno.json")) as {
 }
 
 await build({
+
+  compilerOptions: {
+    lib: [
+      "ESNext",
+      "DOM",
+    ]
+  },
+
   entryPoints: [
     { name: ".", path: "./src/search/mod.ts" },
-    { name: "./data", path: "./src/data/mod.ts" },
-    { name: "./ydk", path: "./src/data/mod.ts" },
-    { name: "./cli", path: "./src/cli.ts" },
+    { name: "./ygopro", path: "./src/ygopro/mod.ts" },
   ],
+
   outDir: "./npm",
+
   package: {
     name: "card-search-on-motorcycles",
     version: denoConfig.version,
+    type: "module",
+    types: "./esm/search/mod.d.ts",
   },
 
   // disable CommonJS output
   scriptModule: false,
 
-  // Create compatibility for globals provided by Deno, including `console` and `performance`
-  shims: {
-    deno: true,
-  },
+  shims: {},
 
   // Don't output test files
   test: false,
+
+  // steps to run after building and before running the tests
+  async postBuild() {
+    Deno.copyFileSync("LICENSE.md", "npm/LICENSE.md")
+    Deno.copyFileSync("README.md", "npm/README.md")
+  },
 })

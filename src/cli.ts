@@ -1,9 +1,8 @@
-import { loadCardIndex } from "./data/cache.ts"
-import { fetchCardData } from "./data/mod.ts"
+import { loadCardIndex } from "./cache/cache.ts"
 import { Index } from "./search/indexing.ts"
-import { debugInfoToString, findMatches } from "./search/search.ts"
-import { Searchable } from "./search/types.ts"
+import { debugInfoToString, findMatchesWithDebug } from "./search/search.ts"
 import { CLI_CACHE_FILE, CLI_INDEX_CACHE_FILE, CLI_INDEX_CACHE_GZIP } from "./testing-config.ts"
+import { fetchCardData } from "./ygopro/ygopro.ts"
 
 const CTRL_C = 3
 const ENTER = 13
@@ -79,7 +78,7 @@ async function render(query: string, index: Index) {
   if (query === "") {
     lines.push("Type to search card names. Press Ctrl+C to exit.")
   } else {
-    const { results, debug } = findMatches(query, index)
+    const { results, debug } = findMatchesWithDebug(query, index)
 
     if (results.length === 0) {
       lines.push("No matches found.")

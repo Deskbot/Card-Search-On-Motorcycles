@@ -1,25 +1,25 @@
 import { buildCardIndex, Index, IndexFile, indexFileToIndex, indexToFile } from "../search/indexing.ts"
 import { Searchable } from "../search/types.ts"
+import { fetchCardData } from "../ygopro/ygopro.ts"
 
 export const DEFAULT_CACHE_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000 // 7 days
-export const INDEX_CACHE_VERSION = 2
 
-export type CardCacheFile<S extends Searchable = Searchable> = {
+export type CardCacheFile<T> = {
   fetchedAt: string
-  cards: S[]
+  cards: T[]
 }
 
 export type CacheReadOptions = {
   maxAgeMs?: number
 }
 
-export type LoadCardDataOptions<S extends Searchable = Searchable> =
+export type LoadCardDataOptions<T> =
   & CacheReadOptions
   & {
     cacheFile?: string
-    fetchCards: () => Promise<S[]>
-    serializeCardInfo?: (card: S) => unknown
-    deserializeCardInfo?: (data: unknown) => S
+    fetchCards: () => Promise<T[]>
+    serializeCardInfo?: (card: T) => unknown
+    deserializeCardInfo?: (data: unknown) => T
   }
 
 export type LoadCardIndexOptions =
@@ -32,11 +32,17 @@ export type LoadCardIndexOptions =
     indexGzipCacheFile?: string
   }
 
-export async function loadCardData<S extends Searchable>(options: LoadCardDataOptions<S>): Promise<S[]> {
+function defaultLoadCardIndexOptions(): LoadCardIndexOptions {
+  return {
+    fetchCards: fetchCardData,
+  }
+}
+
+export async function loadCardData<T>(options: LoadCardDataOptions<T>): Promise<T[]> {
   if (options.cacheFile !== undefined) {
-    const cache = await readCache<S>(options.cacheFile, options)
+    const cache = await readCache<T>(options.cacheFile, options)
     if (cache !== undefined) {
-      return cache.cards.map((card) => ({ ...card })) as S[]
+      return cache.cards.map((card) => ({ ...card })) as T[]
     }
   }
 
@@ -44,13 +50,13 @@ export async function loadCardData<S extends Searchable>(options: LoadCardDataOp
   if (options.cacheFile !== undefined) {
     await writeCache(options.cacheFile, {
       fetchedAt: new Date().toISOString(),
-      cards: cards.map((card) => ({ ...card })),
+      cards,
     })
   }
   return cards
 }
 
-export async function loadCardIndex(options: LoadCardIndexOptions): Promise<Index> {
+export async function loadCardIndex(options: LoadCardIndexOptions = defaultLoadCardIndexOptions()): Promise<Index> {
   if (options.indexCacheFile !== undefined) {
     const indexCache = await readIndexCache(options.indexCacheFile, options)
     if (indexCache !== undefined) {
@@ -72,10 +78,7 @@ export async function loadCardIndex(options: LoadCardIndexOptions): Promise<Inde
   return index
 }
 
-export async function readCache<S extends Searchable>(
-  filePath: string,
-  options: CacheReadOptions = {},
-): Promise<CardCacheFile<S> | undefined> {
+export async function readCache<T>(filePath: string, options: CacheReadOptions = {}): Promise<CardCacheFile<T> | undefined> {
   let text: string
   try {
     text = await Deno.readTextFile(filePath)
@@ -83,8 +86,8 @@ export async function readCache<S extends Searchable>(
     return undefined
   }
 
-  const cache = JSON.parse(text) as CardCacheFile<S>
-  if (isExpired(cache.fetchedAt, options.maxAgeMs)) {
+  const cache = JSON.parse(text) as CardCacheFile<T>
+  if (isExpired(new Date(cache.fetchedAt), options.maxAgeMs)) {
     return undefined
   }
   if (!Array.isArray(cache.cards)) {
@@ -93,7 +96,7 @@ export async function readCache<S extends Searchable>(
   return cache
 }
 
-export async function writeCache(filePath: string, cache: CardCacheFile<Searchable>): Promise<void> {
+export async function writeCache<T>(filePath: string, cache: CardCacheFile<T>): Promise<void> {
   await ensureParentDir(filePath)
   await Deno.writeTextFile(filePath, JSON.stringify(cache))
 }
@@ -106,13 +109,18 @@ export async function readIndexCache(filePath: string, options: CacheReadOptions
     return undefined
   }
 
+  const stats = await Deno.stat(filePath)
+  if (stats.mtime === null) {
+    console.warn("Could not get age of index cache. Treating it as up to date.")
+  }
+
+  // If we have the file age and it's too old, return undefined to indicate we don't have the file cached.
+  if (stats.mtime && isExpired(stats.mtime, options.maxAgeMs)) {
+    return undefined
+  }
+
   const cache = JSON.parse(text) as IndexFile
-  if (cache.version !== INDEX_CACHE_VERSION) {
-    return undefined
-  }
-  if (isExpired(cache.fetchedAt, options.maxAgeMs)) {
-    return undefined
-  }
+
   if (!Array.isArray(cache.cards) || typeof cache.exact !== "object") {
     return undefined
   }
@@ -151,29 +159,25 @@ export async function writeIndexCacheGzip(filePath: string, cache: IndexFile): P
   await writeFilePromise
 }
 
-export async function readIndexCacheGzip(
-  filePath: string,
-): Promise<ReadableStream<Uint8Array<ArrayBuffer>>> {
+export async function readFile(filePath: string): Promise<ReadableStream<Uint8Array<ArrayBuffer>>> {
   const file = await Deno.open(filePath)
   return file.readable
 }
 
 async function loadCardsForIndex(options: LoadCardIndexOptions): Promise<Searchable[]> {
   if (options.fetchCards === undefined) {
-    throw new Error(
-      "loadCardIndex requires cards or fetchCards when no valid index cache exists.",
-    )
+    throw new Error("loadCardIndex requires cards or fetchCards when no valid index cache exists.")
   }
 
-  return await loadCardData({
+  return loadCardData({
     cacheFile: options.cardDataCacheFile,
     fetchCards: options.fetchCards,
     maxAgeMs: options.maxAgeMs,
   })
 }
 
-function isExpired(fetchedAt: string, maxAgeMs = DEFAULT_CACHE_MAX_AGE_MS): boolean {
-  const age = Date.now() - new Date(fetchedAt).getTime()
+function isExpired(mtime: Date, maxAgeMs = DEFAULT_CACHE_MAX_AGE_MS): boolean {
+  const age = Date.now() - mtime.getTime()
   return age > maxAgeMs
 }
 

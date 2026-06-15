@@ -1,8 +1,8 @@
 import { assertEquals } from "@std/assert/equals"
-import { loadCardIndex } from "../data/cache.ts"
-import { fetchCardData } from "../data/data.ts"
+import { loadCardIndex } from "../cache/cache.ts"
 import { Index } from "../search/indexing.ts"
 import { CLI_CACHE_FILE, CLI_CACHE_PATH, CLI_INDEX_CACHE_FILE, CLI_INDEX_CACHE_GZIP } from "../testing-config.ts"
+import { fetchCardData } from "../ygopro/ygopro.ts"
 import { median } from "./math.ts"
 import { findMatches } from "./search.ts"
 
@@ -166,7 +166,7 @@ async function runQuery(query: string, iterations = ITERATIONS): Promise<{ durat
     const start = performance.now()
     const matches = findMatches(query, index)
 
-    result = matches.results[0].name
+    result = matches[0].name
 
     const duration = performance.now() - start
     durations.push(duration)
@@ -196,6 +196,8 @@ Deno.test({
     }
 
     await writeCsv(LATEST_FILE, results)
+
+    results.sort((a, b) => baseline.get(b.id)! - baseline.get(a.id)!)
 
     console.log("Performance results:")
     for (const result of results) {

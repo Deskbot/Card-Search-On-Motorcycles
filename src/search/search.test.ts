@@ -1,9 +1,9 @@
 import { assert, assertEquals, assertNotEquals } from "@std/assert"
-import { loadCardIndex } from "../data/cache.ts"
-import { fetchCardData } from "../data/data.ts"
+import { loadCardIndex } from "../cache/cache.ts"
 import { CACHE_MAX_AGE, CLI_CACHE_FILE } from "../testing-config.ts"
+import { fetchCardData } from "../ygopro/ygopro.ts"
 import { Index } from "./indexing.ts"
-import { debugInfoToString, findMatches } from "./search.ts"
+import { debugInfoToString, findMatchesWithDebug } from "./search.ts"
 import { Searchable } from "./types.ts"
 
 const debug = true
@@ -26,10 +26,10 @@ function loadTestIndex(): Promise<Index> {
   return testIndex
 }
 
-async function getMatches(query: string, showDebug = false): Promise<Searchable[]> {
-  const matches = findMatches(query, await loadTestIndex())
+async function getMatches(query: string): Promise<Searchable[]> {
+  const matches = findMatchesWithDebug(query, await loadTestIndex())
 
-  if (showDebug) {
+  if (debug) {
     console.info("Debug Info:", matches.debug.query)
     console.info(debugInfoToString(matches.debug))
     console.info("")
@@ -39,18 +39,18 @@ async function getMatches(query: string, showDebug = false): Promise<Searchable[
 }
 
 Deno.test(async function wholeName() {
-  assertEquals((await getMatches("Dark Magician", debug))[0].name, "Dark Magician")
-  assertEquals((await getMatches("Sangan",        debug))[0].name, "Sangan")
+  assertEquals((await getMatches("Dark Magician"))[0].name, "Dark Magician")
+  assertEquals((await getMatches("Sangan"))[0].name, "Sangan")
 })
 
 Deno.test(async function normalisation() {
-  assertEquals((await getMatches("relinquished",      debug))[0].name, "Relinquished")
-  assertEquals((await getMatches("dark bribe",        debug))[0].name, "Dark Bribe")
-  assertEquals((await getMatches("koaki meiru drago", debug))[0].name, "Koa'ki Meiru Drago")
+  assertEquals((await getMatches("relinquished"))[0].name, "Relinquished")
+  assertEquals((await getMatches("dark bribe"))[0].name, "Dark Bribe")
+  assertEquals((await getMatches("koaki meiru drago"))[0].name, "Koa'ki Meiru Drago")
 })
 
 Deno.test(async function nonAscii() {
-  const resultNames = (await getMatches("ur", debug))
+  const resultNames = (await getMatches("ur"))
     .map((card) => card.name)
 
   assert(resultNames.includes("Beast Machine King Barbaros Ür"))
@@ -58,97 +58,97 @@ Deno.test(async function nonAscii() {
 })
 
 Deno.test(async function outputIds() {
-  assertEquals((await getMatches("Dark Magician", debug))[0].id, 46986414)
+  assertEquals((await getMatches("Dark Magician"))[0].id, 46986414)
 })
 
 Deno.test(async function initials_best() {
-  assertEquals((await getMatches("redmd", debug))[0].name, "Red-Eyes Darkness Metal Dragon")
-  assertEquals((await getMatches("dad", debug))[0].name, "Dark Armed Dragon")
-  assertEquals((await getMatches("jd", debug))[0].name, "Judgment Dragon")
-  assertEquals((await getMatches("coth", debug))[0].name, "Call of the Haunted")
+  assertEquals((await getMatches("redmd"))[0].name, "Red-Eyes Darkness Metal Dragon")
+  assertEquals((await getMatches("dad"))[0].name, "Dark Armed Dragon")
+  assertEquals((await getMatches("jd"))[0].name, "Judgment Dragon")
+  assertEquals((await getMatches("coth"))[0].name, "Call of the Haunted")
 })
 
 Deno.test(async function wordOverlaps() {
-  assertEquals((await getMatches("ryko", debug))[0].name, "Ryko, Lightsworn Hunter")
+  assertEquals((await getMatches("ryko"))[0].name, "Ryko, Lightsworn Hunter")
 })
 Deno.test(async function twoWordOverlaps() {
-  assertEquals((await getMatches("mega hamster", debug))[0].name, "Super-Nimble Mega Hamster")
-  assertEquals((await getMatches("blackwing flame", debug))[0].name, "Blackwing - Shura the Blue Flame")
+  assertEquals((await getMatches("mega hamster"))[0].name, "Super-Nimble Mega Hamster")
+  assertEquals((await getMatches("blackwing flame"))[0].name, "Blackwing - Shura the Blue Flame")
 })
 Deno.test(async function fuzzyWordOverlaps() {
-  assertEquals((await getMatches("mystci tomatto", debug))[0].name, "Mystic Tomato")
-  assertEquals((await getMatches("mega ham", debug))[0].name, "Super-Nimble Mega Hamster")
+  assertEquals((await getMatches("mystci tomatto"))[0].name, "Mystic Tomato")
+  assertEquals((await getMatches("mega ham"))[0].name, "Super-Nimble Mega Hamster")
 })
 Deno.test(async function wordOverlaps_preferLongerWords() {
-  const armedD_results = await getMatches("armed d", debug)
+  const armedD_results = await getMatches("armed d")
 
   for (const result of armedD_results) {
     assert("armed" in result.wordSpans)
   }
 })
 Deno.test(async function wordOverlaps_followedByPrefix() {
-  const armedD_results = await getMatches("armed d", debug)
+  const armedD_results = await getMatches("armed d")
   assert(armedD_results[0].name.includes("Armed D"))
 
-  const maliciousB_results = await getMatches("malicious b", debug)
+  const maliciousB_results = await getMatches("malicious b")
   assertEquals(maliciousB_results[0].name, "Evil HERO Malicious Bane")
 })
 
 Deno.test(async function wordOverlaps_whole_whole() {
-  const twoWords = await getMatches("of spirit", debug)
+  const twoWords = await getMatches("of spirit")
   assertEquals(twoWords[0].name, "Rite of Spirit")
 })
 
 Deno.test(async function wordOverlaps_prefix_whole() {
-  const twoWords = await getMatches("D prison", debug)
+  const twoWords = await getMatches("D prison")
   assertEquals(twoWords[0].name, "Dimensional Prison")
 })
 
 Deno.test(async function wordOverlaps_orderMatters_prefix_whole_2() {
-  const twoWords = await getMatches("hero h", debug)
+  const twoWords = await getMatches("hero h")
   assertEquals(twoWords[0].name, "Hero Heart")
 })
 
 Deno.test(async function wordOverlaps_orderMatters_levenshtein_whole() {
   // typoed with an extra d at the end
-  const twoWords = await getMatches("reinforced truth", debug)
+  const twoWords = await getMatches("reinforced truth")
   assertEquals(twoWords[0].name, "Reinforce Truth")
 })
 
 Deno.test(async function wordOverlaps_orderMatters_prefix_prefix() {
-  const darkAdvance1 = await getMatches("dar adv", debug)
+  const darkAdvance1 = await getMatches("dar adv")
   assertEquals(darkAdvance1[0].name, "Dark Advance")
   assertEquals(darkAdvance1[1].name, "Advanced Dark")
 
-  const darkAdvance2 = await getMatches("adv dar", debug)
+  const darkAdvance2 = await getMatches("adv dar")
   assertEquals(darkAdvance2[0].name, "Advanced Dark")
   assertEquals(darkAdvance2[1].name, "Dark Advance")
 })
 
 Deno.test(async function wordOverlaps_orderMatters_whole_prefix() {
-  const fogKing1 = await getMatches("fog kin", debug)
+  const fogKing1 = await getMatches("fog kin")
   assertEquals(fogKing1[0].name, "Fog King")
   assertEquals(fogKing1[1].name, "King Fog")
 })
 
 Deno.test(async function wordOverlaps_orderMatters_prefix_whole() {
-  const fogKing2 = await getMatches("kin fog", debug)
+  const fogKing2 = await getMatches("kin fog")
   assertEquals(fogKing2[0].name, "King Fog")
   assertEquals(fogKing2[1].name, "Fog King")
 })
 
 Deno.test(async function wordOverlaps_orderMatters_whole_levenshtein() {
-  const twoWords = await getMatches("card troper", debug)
+  const twoWords = await getMatches("card troper")
   assertEquals(twoWords[0].name, "Card Trooper")
 })
 
 Deno.test(async function partialWord_dandy() {
-  const results = await getMatches("dandy", debug)
+  const results = await getMatches("dandy")
   assertEquals(results[0].name, "Dandy Whitelion")
   assertEquals(results[1].name, "Dandylion")
 })
 Deno.test(async function partialWordMatchOrder() {
-  const results = await getMatches("breed", debug)
+  const results = await getMatches("breed")
 
   const crossBreedI = results.findIndex((card) => card.name === "Cross Breed")
   const jamI = results.findIndex((card) => card.name === "Jam Breeding Machine")
@@ -162,12 +162,12 @@ Deno.test(async function partialWordMatchOrder() {
   assert(jamI < greedI)
 })
 Deno.test(async function doubleTypos() {
-  const results = await getMatches("chs gred", debug)
+  const results = await getMatches("chs gred")
   assertEquals(results[0].name, "Chaos Greed")
 })
 
 Deno.test(async function fuzzyOneWord() {
-  const oneWord = await getMatches("bred", debug)
+  const oneWord = await getMatches("bred")
   const oneWordNames = oneWord.map(card => card.name)
 
   const crossBreedI = oneWordNames.indexOf("Cross Breed")
@@ -185,48 +185,48 @@ Deno.test(async function fuzzyOneWord() {
 Deno.test(async function fuzzyTwoWords_whole_prefix() {
   // Prefer not to match "Snatch Steal". "Snatch" is more letters than "`Yummy`".
   // A good search would prefer a card with a globally better match.
-  const twoWords = await getMatches("yummy snatch", debug)
+  const twoWords = await getMatches("yummy snatch")
   assertEquals(twoWords[0].name, "Yummy★Snatchy")
 })
 
 Deno.test(async function prefix_nameIsOneWord() {
-  const results = await getMatches("misce", debug)
+  const results = await getMatches("misce")
   assertEquals(results[0].name, "Miscellaneousaurus")
 })
 
 Deno.test(async function prefix_nameIsTwoWords() {
-  const resultsDarkIllusion = await getMatches("dark ill", debug)
+  const resultsDarkIllusion = await getMatches("dark ill")
   assertEquals(resultsDarkIllusion[0].name, "Dark Illusion")
 
-  const resultsGearframe = await getMatches("machina g", debug)
+  const resultsGearframe = await getMatches("machina g")
   assertEquals(resultsGearframe[0].name, "Machina Gearframe")
 })
 
 Deno.test(async function prefix_partWayThroughName() {
-  const results = await getMatches("fire fist sn", debug)
+  const results = await getMatches("fire fist sn")
   assertEquals(results[0].name, "Brotherhood of the Fire Fist - Snake")
 })
 
 Deno.test(async function prefix_twoAbbreviations() {
-  const results = await getMatches("armag k", debug)
+  const results = await getMatches("armag k")
   assertEquals(results[0].name, "Armageddon Knight")
 })
 
 Deno.test(async function ngrams_interplanetarypurplythorny() {
   // not a prefix
   // too many characters different for levenshtein
-  const results = await getMatches("nterpl", debug)
+  const results = await getMatches("nterpl")
   assertEquals(results[0].name, "Interplanetarypurplythorny Beast")
   assertEquals(results[1].name, "Interplanetarypurplythorny Dragon")
 })
 
 Deno.test(async function ngrams_dandylion() {
-  const results = await getMatches("dndylin", debug)
+  const results = await getMatches("dndylin")
   assertEquals(results[0].name, "Dandylion")
 })
 
 Deno.test(async function prefer_closerToNumberOfWords() {
-  const results = await getMatches("chaos", debug)
+  const results = await getMatches("chaos")
   assertNotEquals(results.length, 0)
 
   // This shows we're not preferring  "Arcana Force Ex - The Chaos Ruler" due to the alphabet.
@@ -237,68 +237,68 @@ Deno.test(async function prefer_closerToNumberOfWords() {
 })
 
 Deno.test(async function hyphens_dboyz() {
-  assertEquals((await getMatches("dboyz", debug))[0].name, "D-Boyz")
-  assertEquals((await getMatches("d boyz", debug))[0].name, "D-Boyz")
+  assertEquals((await getMatches("dboyz"))[0].name, "D-Boyz")
+  assertEquals((await getMatches("d boyz"))[0].name, "D-Boyz")
 })
 Deno.test(async function hyphens_dboyz_hyphenated() {
-  assertEquals((await getMatches("d-boyz", debug))[0].name, "D-Boyz")
+  assertEquals((await getMatches("d-boyz"))[0].name, "D-Boyz")
 })
 Deno.test(async function hyphens_d_boyz() {
-  assertEquals((await getMatches("d boyz", debug))[0].name, "D-Boyz")
+  assertEquals((await getMatches("d boyz"))[0].name, "D-Boyz")
 })
 
 Deno.test(async function hyphens_refusion_hyphenated() {
-  const refusionWithHyphenResults = await getMatches("re-fusion", debug)
+  const refusionWithHyphenResults = await getMatches("re-fusion")
   assertEquals(refusionWithHyphenResults[0].name, "Re-Fusion")
 })
 Deno.test(async function hyphens_refusion() {
-  const refusionResults = await getMatches("refusion", debug)
+  const refusionResults = await getMatches("refusion")
   assertEquals(refusionResults[0].name, "Re-Fusion")
 })
 Deno.test(async function hyphens_re_fusion() {
-  const refusionResults = await getMatches("re fusion", debug)
+  const refusionResults = await getMatches("re fusion")
   assertEquals(refusionResults[0].name, "Re-Fusion")
 })
 
 Deno.test(async function hyphens_hard_zeromax_hyphenated() {
-  const zeromaxWithHyphenResults = await getMatches("zero-max", debug)
+  const zeromaxWithHyphenResults = await getMatches("zero-max")
   assertEquals(zeromaxWithHyphenResults[0].name, "ZERO-MAX")
 })
 Deno.test(async function hyphens_hard_zeromax() {
-  const zeromaxResults = await getMatches("zeromax", debug)
+  const zeromaxResults = await getMatches("zeromax")
   assertEquals(zeromaxResults[0].name, "ZERO-MAX")
 })
 Deno.test(async function hyphens_hard_zero_max() {
-  const zeromaxResults = await getMatches("zero_max", debug)
+  const zeromaxResults = await getMatches("zero_max")
   assertEquals(zeromaxResults[0].name, "ZERO-MAX")
 })
 Deno.test(async function hyphens_doubleHyphen_mixedSpacing() {
-  const results = await getMatches("mecha thunderking", debug)
+  const results = await getMatches("mecha thunderking")
   assertEquals(results[0].name, "Super Anti-Kaiju War Machine Mecha-Thunder-King")
 })
 Deno.test(async function hyphens_doubleHyphen_latterPortion() {
-  const results = await getMatches("alamode", debug)
+  const results = await getMatches("alamode")
   assertEquals(results[0].name, "Madolche Puddingcess Chocolat-a-la-Mode")
 })
 Deno.test(async function hyphens_doubleHyphen_mixedSpacing_prefix() {
-  const results = await getMatches("ghostrick goroun", debug)
+  const results = await getMatches("ghostrick goroun")
   assertEquals(results[0].name, "Ghostrick-Go-Round")
 })
 
 Deno.test(async function repeated_word_monster_reborn_reborn() {
-  const results = await getMatches("monster reborn r", debug)
+  const results = await getMatches("monster reborn r")
   assertEquals(results[0].name, "Monster Reborn Reborn")
 
-  const resultsExact = await getMatches("monster reborn reborn", debug)
+  const resultsExact = await getMatches("monster reborn reborn")
   assertEquals(resultsExact[0].name, "Monster Reborn Reborn")
 })
 
 Deno.test(async function repeated_word_whole_prefix() {
-  const results = await getMatches("counter count", debug)
+  const results = await getMatches("counter count")
   assertEquals(results[0].name, "Counter Counter")
 })
 
 Deno.test(async function repeated_word_whole_whole() {
-  const results = await getMatches("wave wave", debug)
+  const results = await getMatches("wave wave")
   assertEquals(results[0].name, "Big Wave Small Wave")
 })

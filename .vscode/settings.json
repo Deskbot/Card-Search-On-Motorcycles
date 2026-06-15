@@ -27,5 +27,7 @@
   ],
   "js/ts.format.semicolons": "ignore",
   "deno.lint": false,
-  "editor.formatOnSave": false
+  "editor.formatOnSave": false,
+  "editor.insertSpaces": true,
+  "editor.tabSize": 2,
 }

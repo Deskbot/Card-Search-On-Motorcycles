@@ -21,7 +21,7 @@ export type CardImage = {
   image_url_cropped: string
 }
 
-const YgoProDataShape = {
+const ygoProDataShape = {
   data: rt.Array(
     rt.Object({
       name: rt.String,
@@ -43,7 +43,7 @@ const YgoProDataShape = {
   ),
 }
 
-const YgoProDataShapeRt: rt.Object<typeof YgoProDataShape> = rt.Object(YgoProDataShape)
+const ygoProDataShapeRt: rt.Object<typeof ygoProDataShape> = rt.Object(ygoProDataShape)
 
 export async function fetchCardData(): Promise<YuGiOhCardInfo[]> {
   const response = await fetch(DATA_URL)
@@ -59,7 +59,7 @@ export async function fetchCardData(): Promise<YuGiOhCardInfo[]> {
 }
 
 export function ygoProToCardInfos(json: unknown): YuGiOhCardInfo[] {
-  YgoProDataShapeRt.assert(json)
+  ygoProDataShapeRt.assert(json)
 
   const result: YuGiOhCardInfo[] = []
 

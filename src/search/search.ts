@@ -61,10 +61,34 @@ export function debugInfoToString(info: SearchDebugInfo): string {
   return rows.join("\n")
 }
 
+/**
+ * Finds cards that match the given query string, using the provided index.
+ * @param query String to search for in card names
+ * @param index Index containing cards that can be searched in an efficient manner
+ * @param filter Optional filter function to further restrict the results.
+ *               This will affect performance, so use with caution. Consider using a memoised function.
+ *               It is better to create an index that does not contain unwanted cards.
+ *               This feature is provided for scenarios where the set of wanted cards changes on the fly,
+ *               and a building a new index is not practical.
+ * @returns A list of cards that match the query, sorted by closest match first.
+ */
 export function findMatches(
   query: string,
   index: Index,
-): { results: Searchable[]; debug: SearchDebugInfo } {
+  filter?: (card: Searchable) => boolean,
+): Searchable[] {
+  return findMatchesWithDebug(query, index, filter).results
+}
+
+/**
+ * @see {findMatches} but also returns debug information about the search process.
+ */
+export function findMatchesWithDebug(
+  query: string,
+  index: Index,
+  filter?: (card: Searchable) => boolean,
+): { results: Searchable[]; debug: SearchDebugInfo }
+{
   const { exact, initials, ngrams } = index
   const debug = initSearchDebugInfo(query)
 
@@ -89,7 +113,9 @@ export function findMatches(
   const exactStart = performance.now()
   const exactMatches = exact.get(queryNorm) ?? []
   for (const card of exactMatches) {
-    append(card)
+    if (!filter || filter(card)) {
+      append(card)
+    }
   }
   debug.exactTime = performance.now() - exactStart
 
