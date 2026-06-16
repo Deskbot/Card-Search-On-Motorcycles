@@ -43,7 +43,8 @@ const ygoProDataShape = {
   ),
 }
 
-const ygoProDataShapeRt: rt.Object<typeof ygoProDataShape> = rt.Object(ygoProDataShape)
+export type YgoProCard = rt.Static<(typeof ygoProDataShape)["data"]>
+export const ygoProDataShapeRt: rt.Object<typeof ygoProDataShape> = rt.Object(ygoProDataShape)
 
 export async function fetchCardData(): Promise<YuGiOhCardInfo[]> {
   const response = await fetch(DATA_URL)
