@@ -2,7 +2,7 @@ import { loadCardIndex } from "./cache/cache.ts"
 import { Index } from "./search/indexing.ts"
 import { debugInfoToString, findMatchesWithDebug } from "./search/search.ts"
 import { CLI_CACHE_FILE, CLI_INDEX_CACHE_FILE, CLI_INDEX_CACHE_GZIP } from "./testing-config.ts"
-import { fetchCardData } from "./ygopro/ygopro.ts"
+import { fetchYgoProCards } from "./ygopro/ygopro.ts"
 
 const CTRL_C = 3
 const ENTER = 13
@@ -22,7 +22,7 @@ async function main() {
     cardDataCacheFile: CLI_CACHE_FILE,
     indexCacheFile: CLI_INDEX_CACHE_FILE,
     indexGzipCacheFile: CLI_INDEX_CACHE_GZIP,
-    fetchCards: fetchCardData,
+    fetchCards: fetchYgoProCards,
   })
 
   await render(query, index)

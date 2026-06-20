@@ -21,6 +21,11 @@ export type CardImage = {
   image_url_cropped: string
 }
 
+export type YgoProCards = {
+  lastModified: Date
+  cards: CardInfo[]
+}
+
 const ygoProDataShape = {
   data: rt.Array(
     rt.Object({
@@ -46,7 +51,7 @@ const ygoProDataShape = {
 export type YgoProCard = rt.Static<(typeof ygoProDataShape)["data"]>
 export const ygoProDataShapeRt: rt.Object<typeof ygoProDataShape> = rt.Object(ygoProDataShape)
 
-export async function fetchCardData(): Promise<YuGiOhCardInfo[]> {
+export async function fetchYgoProCards(): Promise<YgoProCards> {
   const response = await fetch(DATA_URL)
   if (!response.ok) {
     throw new Error(
@@ -56,7 +61,10 @@ export async function fetchCardData(): Promise<YuGiOhCardInfo[]> {
 
   const json = await response.json()
 
-  return ygoProToCardInfos(json)
+  return {
+    lastModified: extractLastModified(response.headers),
+    cards: ygoProToCardInfos(json),
+  }
 }
 
 export function ygoProToCardInfos(json: unknown): YuGiOhCardInfo[] {
@@ -71,4 +79,22 @@ export function ygoProToCardInfos(json: unknown): YuGiOhCardInfo[] {
   }
 
   return result
+}
+
+export async function fetchYgoProLastModified(): Promise<Date> {
+  const response = await fetch(DATA_URL)
+  return extractLastModified(response.headers)
+}
+
+/**
+ * @returns Last modified as a date or epoch if no last modified is given.
+ */
+function extractLastModified(headers: Headers) {
+  const lastModifiedStr = headers.get("Last-Modified")
+
+  if (lastModifiedStr === null) {
+    return new Date(0)
+  }
+
+  return new Date(Date.parse(lastModifiedStr))
 }
