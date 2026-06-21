@@ -4,26 +4,26 @@ import { BKTree, buildBKTree, deserializeBKTree, SerializableBKTree, serializeBK
 import { generateNgrams } from "./ngrams.ts"
 import { NGRAM_SIZE } from "./search-config.ts"
 import { buildTrie, Trie } from "./trie.ts"
-import { Searchable } from "./types.ts"
+import { newSearchable, Searchable } from "./types.ts"
 
 export type IndexFile = {
+  cards: Record<number, string>
   exact: Record<string, number[]>
   initials: Record<string, number[]>
   words: Record<string, number[]>
   ngrams: Record<string, number[]>
   wordTree: SerializableBKTree
   wordTrie: Trie
-  cards: Searchable[]
 }
 
 export type Index = {
+  cards: Map<number, Searchable>
   exact: Map<string, Searchable[]>
   initials: Map<string, Searchable[]>
   words: Map<string, Searchable[]>
   ngrams: Map<string, Searchable[]>
   wordTree: BKTree
   wordTrie: Trie
-  cards: Searchable[]
 }
 
 export function buildCardIndex(cardsData: Iterable<Searchable>): Index {
@@ -32,7 +32,7 @@ export function buildCardIndex(cardsData: Iterable<Searchable>): Index {
   const words = new Map<string, Searchable[]>()
   const ngrams = new Map<string, Searchable[]>()
   const allWords = new Set<string>()
-  const cards: Searchable[] = []
+  const cards: Map<number, Searchable> = new Map()
 
   for (const card of cardsData) {
     const exactList = exact.get(card.norm) ?? []
@@ -58,17 +58,17 @@ export function buildCardIndex(cardsData: Iterable<Searchable>): Index {
       ngrams.set(ngram, ngramList)
     }
 
-    cards.push(card)
+    cards.set(card.id, card)
   }
 
   return {
+    cards,
     exact,
     initials,
     words,
     ngrams,
     wordTree: buildBKTree(allWords),
     wordTrie: buildTrie(allWords),
-    cards,
   }
 }
 
@@ -86,70 +86,81 @@ export function serializeIndex(index: Index): IndexFile {
     return idx
   }
 
-  const exactObj: Record<string, number[]> = {}
+  const cardsObj: IndexFile["cards"] = {}
+  for (const [id, card] of cards.entries()) {
+    cardsObj[id] = card.name
+  }
+
+  const exactObj: IndexFile["exact"] = {}
   for (const [norm, cardList] of exact.entries()) {
     exactObj[norm] = cardList.map(getIndexOrThrow)
   }
 
-  const initialsObj: Record<string, number[]> = {}
+  const initialsObj: IndexFile["initials"] = {}
   for (const [key, cardList] of initials.entries()) {
     initialsObj[key] = cardList.map(getIndexOrThrow)
   }
 
-  const wordsObj: Record<string, number[]> = {}
+  const wordsObj: IndexFile["words"] = {}
   for (const [word, cardList] of words.entries()) {
     wordsObj[word] = cardList.map(getIndexOrThrow)
   }
 
-  const ngramsObj: Record<string, number[]> = {}
+  const ngramsObj: IndexFile["ngrams"] = {}
   for (const [ngram, cardList] of ngrams.entries()) {
     ngramsObj[ngram] = cardList.map(getIndexOrThrow)
   }
 
   return {
+    cards: cardsObj,
     exact: exactObj,
     initials: initialsObj,
     words: wordsObj,
     ngrams: ngramsObj,
     wordTree: serializeBKTree(index.wordTree),
     wordTrie: index.wordTrie,
-    cards,
   }
 }
 
 export function deserializeIndex(indexCache: IndexFile): Index {
-  const cards = indexCache.cards
+  const cards = new Map<number, Searchable>()
 
-  function fromIndex(idx: number): Searchable {
-    const card = cards[idx]
-    if (!card) {
-      throw new Error(`Card index ${idx} is out of bounds`)
+  for (const idStr in indexCache.cards) {
+    const id = parseInt(idStr)
+    const name = indexCache.cards[id]
+    cards.set(id, newSearchable(id, name))
+  }
+
+  function getByIdOrThrow(id: number): Searchable {
+    const s = cards.get(id)
+    if (s === undefined) {
+      throw new Error(`Card with id ${id} not found when deserializing the index`)
     }
-    return card
+    return s
   }
 
   const exact = new Map<string, Searchable[]>()
   for (const [key, indexes] of Object.entries(indexCache.exact)) {
-    exact.set(key, indexes.map(idx => fromIndex(idx)))
+    exact.set(key, indexes.map(getByIdOrThrow))
   }
   const initials = new Map<string, Searchable[]>()
   if (typeof indexCache.initials === "object" && indexCache.initials !== null) {
     for (const [key, indexes] of Object.entries(indexCache.initials)) {
-      initials.set(key, indexes.map(idx => fromIndex(idx)))
+      initials.set(key, indexes.map(getByIdOrThrow))
     }
   }
   const words = new Map<string, Searchable[]>()
   for (const [word, indexes] of Object.entries(indexCache.words)) {
-    words.set(word, indexes.map(idx => fromIndex(idx)))
+    words.set(word, indexes.map(getByIdOrThrow))
   }
   const ngrams = new Map<string, Searchable[]>()
   if (typeof indexCache.ngrams === "object" && indexCache.ngrams !== null) {
     for (const [ngram, indexes] of Object.entries(indexCache.ngrams)) {
-      ngrams.set(ngram, indexes.map(idx => fromIndex(idx)))
+      ngrams.set(ngram, indexes.map(getByIdOrThrow))
     }
   }
   const wordTree = deserializeBKTree(indexCache.wordTree)
   const wordTrie = indexCache.wordTrie
 
-  return { exact, initials, words, ngrams, wordTree, wordTrie, cards }
+  return { cards, exact, initials, words, ngrams, wordTree, wordTrie }
 }

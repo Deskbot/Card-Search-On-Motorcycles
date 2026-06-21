@@ -1,6 +1,6 @@
+import { knownAbbreviations } from "./abbreviations.ts"
 import { searchBKTree } from "./bkTree.ts"
 import { Index } from "./indexing.ts"
-import { knownInitials } from "./initials.ts"
 import { generateNgrams } from "./ngrams.ts"
 import { MAX_BK_DISTANCE, MIN_INITIALS_LENGTH, NGRAM_SIZE, RESULTS_LIMIT } from "./search-config.ts"
 import { normalise, tokeniseOrdered, WordSpan } from "./text.ts"
@@ -89,7 +89,7 @@ export function findMatchesWithDebug(
   filter?: (card: Searchable) => boolean,
 ): { results: Searchable[]; debug: SearchDebugInfo }
 {
-  const { exact, initials, ngrams } = index
+  const { cards, exact, initials, ngrams } = index
   const debug = initSearchDebugInfo(query)
 
   const queryNorm = normalise(query)
@@ -119,14 +119,19 @@ export function findMatchesWithDebug(
   }
   debug.exactTime = performance.now() - exactStart
 
-  // 2. Exact shorthand input (e.g. initials) should match card initials directly.
-  const initialsStart = performance.now()
-  const knownBestInitialsMatch = knownInitials[queryNorm]
-  if (knownBestInitialsMatch !== undefined) {
-    for (const card of exact.get(knownBestInitialsMatch()) ?? []) {
+  // 2. Known abbreviations
+  const idForAbbrev = knownAbbreviations[queryNorm]
+  if (idForAbbrev !== undefined) {
+    const card = cards.get(idForAbbrev)
+    if (card !== undefined) {
       append(card)
+    } else {
+      console.warn(`Abbreviation ${queryNorm} is mapped to an unknown id ${idForAbbrev}.`)
     }
   }
+
+  // 3. Initials should match card initials directly.
+  const initialsStart = performance.now()
   if (queryNorm.length >= MIN_INITIALS_LENGTH) {
     const initialMatches = initials.get(queryNorm) ?? []
     for (const card of initialMatches) {
@@ -135,12 +140,12 @@ export function findMatchesWithDebug(
   }
   debug.initialsTime = performance.now() - initialsStart
 
-  // 3. Fuzzy matching.
+  // 4. Fuzzy matching.
   if (resultSet.size < RESULTS_LIMIT) {
     fuzzyMatching(query, index, resultSet, append, debug)
   }
 
-  // 4. N-gram matches for partial substring matches.
+  // 5. N-gram matches for partial substring matches.
   const ngramStart = performance.now()
   if (results.length < RESULTS_LIMIT) {
     const ngramCandidates = buildNgramCandidates(queryNorm, ngrams, resultSet)

@@ -301,3 +301,8 @@ Deno.test(async function repeated_word_whole_whole() {
   const results = await getMatches("wave wave")
   assertEquals(results[0].name, "Big Wave Small Wave")
 })
+
+Deno.test(async function custom_cydra() {
+  const results = await getMatches("cydra")
+  assertEquals(results[0].name, "Cyber Dragon")
+})
