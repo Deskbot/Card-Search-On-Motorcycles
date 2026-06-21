@@ -7,7 +7,7 @@ import { buildTrie, Trie } from "./trie.ts"
 import { newSearchable, Searchable } from "./types.ts"
 
 export type IndexFile = {
-  cards: Record<number, string>
+  cards: Record<number, Searchable>
   exact: Record<string, number[]>
   initials: Record<string, number[]>
   words: Record<string, number[]>
@@ -88,7 +88,7 @@ export function serializeIndex(index: Index): IndexFile {
 
   const cardsObj: IndexFile["cards"] = {}
   for (const [id, card] of cards.entries()) {
-    cardsObj[id] = card.name
+    cardsObj[id] = card
   }
 
   const exactObj: IndexFile["exact"] = {}
@@ -127,8 +127,8 @@ export function deserializeIndex(indexCache: IndexFile): Index {
 
   for (const idStr in indexCache.cards) {
     const id = parseInt(idStr)
-    const name = indexCache.cards[id]
-    cards.set(id, newSearchable(id, name))
+    const card = indexCache.cards[id]
+    cards.set(id, card)
   }
 
   function getByIdOrThrow(id: number): Searchable {
