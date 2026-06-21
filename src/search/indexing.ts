@@ -4,7 +4,7 @@ import { BKTree, buildBKTree, deserializeBKTree, SerializableBKTree, serializeBK
 import { generateNgrams } from "./ngrams.ts"
 import { NGRAM_SIZE } from "./search-config.ts"
 import { buildTrie, Trie } from "./trie.ts"
-import { newSearchable, Searchable } from "./types.ts"
+import { Searchable } from "./types.ts"
 
 export type IndexFile = {
   cards: Record<number, Searchable>

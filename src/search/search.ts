@@ -10,6 +10,7 @@ import { Searchable } from "./types.ts"
 export type SearchDebugInfo = {
   query: string
   exactTime: number
+  abbrevTime: number
   initialsTime: number
   overlapsTime: number
   trieTime: number
@@ -25,6 +26,7 @@ function initSearchDebugInfo(query: string): SearchDebugInfo {
   return {
     query,
     exactTime: 0,
+    abbrevTime: 0,
     initialsTime: 0,
     overlapsTime: 0,
     trieTime: 0,
@@ -40,6 +42,7 @@ function initSearchDebugInfo(query: string): SearchDebugInfo {
 export function debugInfoToString(info: SearchDebugInfo): string {
   const table = {
     exact: info.exactTime.toFixed(2) + "ms",
+    abbrevTime: info.abbrevTime.toFixed(2) + "ms",
     initials: info.initialsTime.toFixed(2) + "ms",
     overlaps: info.overlapsTime.toFixed(2) + "ms",
     trie: info.trieTime.toFixed(2) + "ms",
@@ -120,6 +123,7 @@ export function findMatchesWithDebug(
   debug.exactTime = performance.now() - exactStart
 
   // 2. Known abbreviations
+  const abbrevStart = performance.now()
   const idForAbbrev = knownAbbreviations[queryNorm]
   if (idForAbbrev !== undefined) {
     const card = cards.get(idForAbbrev)
@@ -129,6 +133,7 @@ export function findMatchesWithDebug(
       console.warn(`Abbreviation ${queryNorm} is mapped to an unknown id ${idForAbbrev}.`)
     }
   }
+  debug.abbrevTime = performance.now() - abbrevStart
 
   // 3. Initials should match card initials directly.
   const initialsStart = performance.now()
