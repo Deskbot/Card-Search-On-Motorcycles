@@ -1,8 +1,7 @@
 import { assertEquals } from "@std/assert/equals"
-import { loadCardIndex } from "../cache/cache.ts"
+import { defaultFetchCards, loadCardIndex } from "../cache/cache.ts"
 import { Index } from "../search/indexing.ts"
 import { CLI_CACHE_FILE, CLI_CACHE_PATH, CLI_INDEX_CACHE_FILE, CLI_INDEX_CACHE_GZIP } from "../testing-config.ts"
-import { fetchYgoProCards } from "../ygopro/ygopro.ts"
 import { median } from "./math.ts"
 import { findMatches } from "./search.ts"
 
@@ -21,7 +20,7 @@ function loadTestIndex(): Promise<Index> {
     cardDataCacheFile: CLI_CACHE_FILE,
     indexCacheFile: CLI_INDEX_CACHE_FILE,
     indexGzipCacheFile: CLI_INDEX_CACHE_GZIP,
-    fetchCards: fetchYgoProCards,
+    fetchCards: defaultFetchCards,
   })
   return testIndex
 }

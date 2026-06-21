@@ -1,5 +1,5 @@
 import { buildCardIndex, Index, IndexFile, indexFileToIndex, indexToFile } from "../search/indexing.ts"
-import { Searchable } from "../search/types.ts"
+import { newSearchable, Searchable } from "../search/types.ts"
 import { fetchYgoProCards } from "../ygopro/ygopro.ts"
 
 export const DEFAULT_CACHE_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000 // 7 days
@@ -34,8 +34,13 @@ export type LoadCardIndexOptions =
 
 function defaultLoadCardIndexOptions(): LoadCardIndexOptions {
   return {
-    fetchCards: fetchYgoProCards,
+    fetchCards: defaultFetchCards,
   }
+}
+
+export async function defaultFetchCards() {
+  const data = await fetchYgoProCards()
+  return data.cards.map(card => newSearchable(card.id, card.name))
 }
 
 export async function loadCardData<T>(options: LoadCardDataOptions<T>): Promise<T[]> {

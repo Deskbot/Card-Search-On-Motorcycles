@@ -1,7 +1,6 @@
 import { assert, assertEquals, assertNotEquals } from "@std/assert"
-import { loadCardIndex } from "../cache/cache.ts"
+import { defaultFetchCards, loadCardIndex } from "../cache/cache.ts"
 import { CACHE_MAX_AGE, CLI_CACHE_FILE } from "../testing-config.ts"
-import { fetchYgoProCards } from "../ygopro/ygopro.ts"
 import { Index } from "./indexing.ts"
 import { debugInfoToString, findMatchesWithDebug } from "./search.ts"
 import { Searchable } from "./types.ts"
@@ -20,7 +19,7 @@ function loadTestIndex(): Promise<Index> {
   testIndex = loadCardIndex({
     maxAgeMs: CACHE_MAX_AGE,
     cardDataCacheFile: CLI_CACHE_FILE,
-    fetchCards: fetchYgoProCards,
+    fetchCards: defaultFetchCards,
   })
 
   return testIndex
