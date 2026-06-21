@@ -1,4 +1,4 @@
-import { buildCardIndex, Index, IndexFile, indexFileToIndex, indexToFile } from "../search/indexing.ts"
+import { buildCardIndex, deserializeIndex, Index, IndexFile, serializeIndex } from "../search/indexing.ts"
 import { newSearchable, Searchable } from "../search/types.ts"
 import { fetchYgoProCards } from "../ygopro/ygopro.ts"
 
@@ -65,7 +65,7 @@ export async function loadCardIndex(options: LoadCardIndexOptions = defaultLoadC
   if (options.indexCacheFile !== undefined) {
     const indexCache = await readIndexCache(options.indexCacheFile, options)
     if (indexCache !== undefined) {
-      return indexFileToIndex(indexCache)
+      return deserializeIndex(indexCache)
     }
   }
 
@@ -73,7 +73,7 @@ export async function loadCardIndex(options: LoadCardIndexOptions = defaultLoadC
   const index = buildCardIndex(cards)
 
   if (options.indexCacheFile !== undefined) {
-    const indexFile = indexToFile(index)
+    const indexFile = serializeIndex(index)
     await writeIndexCache(options.indexCacheFile, indexFile)
     if (options.indexGzipCacheFile !== undefined) {
       await writeIndexCacheGzip(options.indexGzipCacheFile, indexFile)

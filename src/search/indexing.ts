@@ -72,7 +72,7 @@ export function buildCardIndex(cardsData: Iterable<Searchable>): Index {
   }
 }
 
-export function indexToFile(index: Index): IndexFile {
+export function serializeIndex(index: Index): IndexFile {
   const { exact, initials, words, ngrams, cards } = index
 
   const cardIndex = new Map<Searchable, number>()
@@ -117,7 +117,7 @@ export function indexToFile(index: Index): IndexFile {
   }
 }
 
-export function indexFileToIndex(indexCache: IndexFile): Index {
+export function deserializeIndex(indexCache: IndexFile): Index {
   const cards = indexCache.cards
 
   function fromIndex(idx: number): Searchable {
