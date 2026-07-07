@@ -1,6 +1,6 @@
 import * as rt from "runtypes"
 
-const DATA_URL = "https://db.ygoprodeck.com/api/v7/cardinfo.php" // ?language=English
+const DEFAULT_DATA_URL = new URL("https://db.ygoprodeck.com/api/v7/cardinfo.php")
 
 const nullableNumber = rt.Union(rt.Number, rt.Null)
 const nullableString = rt.Union(rt.String, rt.Null)
@@ -79,7 +79,7 @@ const ygoProDataShape = {
       card_prices: rt.Array(cardPriceShape),
       card_sets: rt.Array(cardSetShape).optional(),
       banlist_info: banlistInfoShape.optional(),
-      misc_info: rt.Array(miscInfoShape),
+      misc_info: rt.Array(miscInfoShape).optional(),
     }),
   ),
 }
@@ -87,18 +87,38 @@ const ygoProDataShape = {
 export const ygoProDataShapeRt: rt.Object<typeof ygoProDataShape> = rt.Object(ygoProDataShape)
 
 export type YugiohCard = rt.Static<(typeof ygoProDataShape)["data"]>[number]
-export type YugiohCardImage = YugiohCard["card_images"]
-export type YugiohCardPrices = YugiohCard["card_prices"]
+export type YgoProCardImage = rt.Static<typeof cardImageShape>
+export type YgoProCardPrice = rt.Static<typeof cardPriceShape>
+export type YgoProCardSet = rt.Static<typeof cardSetShape>
+export type YgoProBanlistInfo = rt.Static<typeof banlistInfoShape>
+export type YgoProMiscInfo = rt.Static<typeof miscInfoShape>
+export type YgoProData = rt.Static<typeof ygoProDataShapeRt>
 
+export type YgoProLanguage = "fr" | "de" | "it" | "pt"
 export type YgoProFetchOptions = {
   /**
-   * override the default url for fetching cards from YgoPro
+   * Override the default base endpoint for fetching cards from YgoPro.
    */
-  url?: string
+  url?: string | URL
+
+  /**
+   * Fetch translated card data. Leave undefined for English.
+   */
+  language?: YgoProLanguage
+
+  /**
+   * Include YGOPRODeck misc info by sending ?misc=yes.
+   */
+  misc?: boolean
 }
 
-export async function fetchYgoProCards(options: YgoProFetchOptions = {}): Promise<{ lastModified: Date, cards: YugiohCard[] }> {
-  const response = await fetch(options.url ?? DATA_URL)
+/**
+ * Fetches YGOPRODeck card data and returns the searchable card records.
+ */
+export async function fetchYgoProCards(options: YgoProFetchOptions = {})
+  : Promise<{ lastModified: Date, cards: YugiohCard[] }>
+{
+  const response = await fetch(buildYgoProDataUrl(options))
   if (!response.ok) {
     throw new Error(
       `Failed to download card data: ${response.status} ${response.statusText}`,
@@ -113,7 +133,7 @@ export async function fetchYgoProCards(options: YgoProFetchOptions = {}): Promis
   }
 }
 
-export function ygoProToCardInfos(json: unknown): YugiohCard[] {
+function ygoProToCardInfos(json: unknown): YugiohCard[] {
   ygoProDataShapeRt.assert(json)
 
   const result: YugiohCard[] = []
@@ -127,9 +147,30 @@ export function ygoProToCardInfos(json: unknown): YugiohCard[] {
   return result
 }
 
-export async function fetchYgoProLastModified(): Promise<Date> {
-  const response = await fetch(DATA_URL)
+/**
+ * Fetches the endpoint metadata and returns its Last-Modified header date.
+ */
+export async function fetchYgoProLastModified(options: YgoProFetchOptions = {}): Promise<Date> {
+  const response = await fetch(buildYgoProDataUrl(options), { method: "HEAD" })
   return extractLastModified(response.headers)
+}
+
+function buildYgoProDataUrl(options: YgoProFetchOptions): URL {
+  const url = new URL(options.url ?? DEFAULT_DATA_URL)
+
+  if (options.language !== undefined) {
+    url.searchParams.set("language", options.language)
+  }
+
+  if (options.misc !== undefined) {
+    if (options.misc) {
+      url.searchParams.set("misc", "yes")
+    } else {
+      url.searchParams.delete("misc")
+    }
+  }
+
+  return url
 }
 
 /**
