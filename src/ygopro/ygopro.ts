@@ -305,67 +305,36 @@ export async function fetchYgoProLastModified(options: YgoProFetchOptions = {}):
 
 function buildYgoProDataUrl(options: YgoProFetchOptions): URL {
   const url = new URL(options.url ?? DEFAULT_DATA_URL)
-  const queryParams = {
-    language: options.language,
-    name: serialiseMultiParam(options.name, "|"),
-    fname: options.fname,
-    id: serialiseMultiParam(options.id),
-    konami_id: options.konami_id,
-    type: serialiseMultiParam(options.type),
-    atk: options.atk,
-    def: options.def,
-    level: options.level,
-    race: serialiseMultiParam(options.race),
-    attribute: serialiseMultiParam(options.attribute),
-    link: options.link,
-    linkmarker: serialiseMultiParam(options.linkmarker),
-    scale: options.scale,
-    cardset: options.cardset,
-    archetype: options.archetype,
-    banlist: options.banlist,
-    sort: options.sort,
-    format: options.format,
-    has_effect: serialiseBooleanParam(options.has_effect),
-    startdate: options.startdate,
-    enddate: options.enddate,
-    dateregion: options.dateregion,
-    num: options.num,
-    offset: options.offset,
-  }
 
-  const yesParam = {
-    misc: serialiseYesParam(options.misc),
-    staple: serialiseYesParam(options.staple),
-    tcgplayer_data: serialiseYesParam(options.tcgplayer_data),
-  }
-
-  for (const [key, value] of Object.entries(queryParams)) {
-    if (value !== undefined) {
-      url.searchParams.set(key, String(value))
+  for (const [key, value] of Object.entries(options)) {
+    if (key === "url") {
+      continue
     }
-  }
 
-  for (const [key, value] of Object.entries(yesParam)) {
-    if (value) {
-      url.searchParams.set(key, "yes")
-    } else {
+    const serialisedValue = serialiseQueryParam(key, value)
+
+    if (serialisedValue === undefined) {
       url.searchParams.delete(key)
+    } else {
+      url.searchParams.set(key, String(serialisedValue))
     }
   }
 
   return url
 }
 
-function serialiseMultiParam(value: YgoProMultiParamValue | undefined, separator = ",") {
-  return Array.isArray(value) ? value.join(separator) : value
-}
+function serialiseQueryParam(key: string, value: unknown) {
+  if (key === "misc" || key === "staple" || key === "tcgplayer_data") {
+    return value === true ? "yes" : undefined
+  }
+  if (key === "has_effect") {
+    return String(value)
+  }
+  if (Array.isArray(value)) {
+    return value.join(key === "name" ? "|" : ",")
+  }
 
-function serialiseYesParam(value: boolean | undefined): boolean {
-  return value === true
-}
-
-function serialiseBooleanParam(value: boolean | undefined) {
-  return value === undefined ? undefined : String(value)
+  return value
 }
 
 /**
