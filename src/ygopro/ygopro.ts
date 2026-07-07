@@ -2,49 +2,84 @@ import * as rt from "runtypes"
 
 const DATA_URL = "https://db.ygoprodeck.com/api/v7/cardinfo.php" // ?language=English
 
+const nullableNumber = rt.Union(rt.Number, rt.Null)
+const nullableString = rt.Union(rt.String, rt.Null)
+
+const cardImageShape = rt.Object({
+  id: rt.Number,
+  image_url: rt.String,
+  image_url_small: rt.String,
+  image_url_cropped: rt.String,
+})
+
+const cardPriceShape = rt.Object({
+  cardmarket_price: rt.String,
+  tcgplayer_price: rt.String,
+  ebay_price: rt.String,
+  amazon_price: rt.String,
+  coolstuffinc_price: rt.String,
+})
+
+const cardSetShape = rt.Object({
+  set_name: rt.String,
+  set_code: rt.String,
+  set_rarity: rt.String,
+  set_rarity_code: rt.String,
+  set_price: rt.String,
+})
+
+const banlistInfoShape = rt.Object({
+  ban_tcg: rt.String.optional(),
+  ban_ocg: rt.String.optional(),
+  ban_goat: rt.String.optional(),
+})
+
+const miscInfoShape = rt.Object({
+  beta_id: rt.Number.optional(),
+  beta_name: rt.String.optional(),
+  views: rt.Number,
+  viewsweek: rt.Number,
+  upvotes: rt.Number,
+  downvotes: rt.Number,
+  formats: rt.Array(rt.String),
+  treated_as: rt.String.optional(),
+  tcg_date: rt.String.optional(),
+  ocg_date: rt.String.optional(),
+  konami_id: rt.Number.optional(),
+  md_rarity: rt.String.optional(),
+  has_effect: rt.Number,
+  staple: rt.String.optional(),
+  question_atk: rt.Number.optional(),
+  question_def: rt.Number.optional(),
+})
+
 const ygoProDataShape = {
   data: rt.Array(
     rt.Object({
-      name: rt.String,
       id: rt.Number,
+      name: rt.String,
       type: rt.String,
       humanReadableCardType: rt.String,
-      desc: rt.String,
       frameType: rt.String,
+      desc: rt.String,
       race: rt.String,
-      archetype: rt.String,
+      typeline: rt.Array(rt.String).optional(),
+      atk: nullableNumber.optional(),
+      def: nullableNumber.optional(),
+      level: nullableNumber.optional(),
+      attribute: nullableString.optional(),
+      archetype: rt.String.optional(),
+      scale: rt.Number.optional(),
+      pend_desc: rt.String.optional(),
+      monster_desc: rt.String.optional(),
+      linkval: rt.Number.optional(),
+      linkmarkers: rt.Array(rt.String).optional(),
       ygoprodeck_url: rt.String,
-      card_images: rt.Array(
-        rt.Object({
-          id: rt.Number,
-          image_url: rt.String,
-          image_url_small: rt.String,
-          image_url_cropped: rt.String,
-        }),
-      ),
-      card_prices: rt.Array(
-        rt.Object({
-          cardmarket_price: rt.String,
-          tcgplayer_price: rt.String,
-          ebay_price: rt.String,
-          amazon_price: rt.String,
-          coolstuffinc_price: rt.String,
-        }),
-      ),
-      card_sets: rt.Optional(
-          rt.Array(
-          rt.Object({
-            set_name: rt.String,
-            set_code: rt.String,
-            set_rarity: rt.String,
-            set_rarity_code: rt.String,
-            set_price: rt.String,
-          }),
-        ),
-      ),
-      banlist_info: rt.Object({
-        ban_tcg: rt.String
-      }),
+      card_images: rt.Array(cardImageShape),
+      card_prices: rt.Array(cardPriceShape),
+      card_sets: rt.Array(cardSetShape).optional(),
+      banlist_info: banlistInfoShape.optional(),
+      misc_info: rt.Array(miscInfoShape),
     }),
   ),
 }
