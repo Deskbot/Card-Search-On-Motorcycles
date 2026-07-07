@@ -1,30 +1,6 @@
 import * as rt from "runtypes"
-import { newSearchable, Searchable } from "../search/types.ts"
 
 const DATA_URL = "https://db.ygoprodeck.com/api/v7/cardinfo.php" // ?language=English
-
-export type YuGiOhCardInfo = Searchable & {
-  type: string
-  humanReadableCardType: string
-  desc: string
-  frameType: string
-  card_images: CardImage[]
-  ygoprodeck_url: string
-}
-
-export type CardInfo = YuGiOhCardInfo
-
-export type CardImage = {
-  id: number
-  image_url: string
-  image_url_small: string
-  image_url_cropped: string
-}
-
-export type YgoProCards = {
-  lastModified: Date
-  cards: CardInfo[]
-}
 
 const ygoProDataShape = {
   data: rt.Array(
@@ -48,10 +24,11 @@ const ygoProDataShape = {
   ),
 }
 
-export type YgoProCard = rt.Static<(typeof ygoProDataShape)["data"]>
+export type YugiohCard = rt.Static<(typeof ygoProDataShape)["data"]>[number]
+export type YugiohCardImage = YugiohCard["card_images"]
 export const ygoProDataShapeRt: rt.Object<typeof ygoProDataShape> = rt.Object(ygoProDataShape)
 
-export async function fetchYgoProCards(): Promise<YgoProCards> {
+export async function fetchYgoProCards(): Promise<{ lastModified: Date, cards: YugiohCard[] }> {
   const response = await fetch(DATA_URL)
   if (!response.ok) {
     throw new Error(
@@ -67,14 +44,14 @@ export async function fetchYgoProCards(): Promise<YgoProCards> {
   }
 }
 
-export function ygoProToCardInfos(json: unknown): YuGiOhCardInfo[] {
+export function ygoProToCardInfos(json: unknown): YugiohCard[] {
   ygoProDataShapeRt.assert(json)
 
-  const result: YuGiOhCardInfo[] = []
+  const result: YugiohCard[] = []
 
   for (const item of json.data) {
     if (item.frameType !== "skill" && item.frameType !== "token") {
-      result.push({ ...newSearchable(item.id, item.name), ...item })
+      result.push(item)
     }
   }
 
