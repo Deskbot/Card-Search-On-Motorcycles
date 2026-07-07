@@ -1,6 +1,7 @@
 import * as rt from "runtypes"
 
 const DEFAULT_DATA_URL = new URL("https://db.ygoprodeck.com/api/v7/cardinfo.php")
+const DELETE_QUERY_PARAM = Symbol("delete query param")
 
 const nullableNumber = rt.Union(rt.Number, rt.Null)
 const nullableString = rt.Union(rt.String, rt.Null)
@@ -95,6 +96,23 @@ export type YgoProMiscInfo = rt.Static<typeof miscInfoShape>
 export type YgoProData = rt.Static<typeof ygoProDataShapeRt>
 
 export type YgoProLanguage = "fr" | "de" | "it" | "pt"
+export type YgoProComparison = "lt" | "lte" | "gt" | "gte"
+export type YgoProComparableNumber = number | `${YgoProComparison}${number}`
+export type YgoProFormat =
+  | "tcg"
+  | "goat"
+  | "ocg goat"
+  | "speed duel"
+  | "master duel"
+  | "rush duel"
+  | "duel links"
+  | "genesys"
+export type YgoProDateRegion = "tcg" | "ocg"
+export type YgoProBanlist = "tcg" | "ocg" | "goat"
+export type YgoProSort = "atk" | "def" | "name" | "type" | "level" | "id" | "new"
+export type YgoProParamValue = string | number
+export type YgoProMultiParamValue = YgoProParamValue | readonly YgoProParamValue[]
+
 export type YgoProFetchOptions = {
   /**
    * Override the default base endpoint for fetching cards from YgoPro.
@@ -107,9 +125,139 @@ export type YgoProFetchOptions = {
   language?: YgoProLanguage
 
   /**
+   * Filter by exact card name. Arrays are sent as pipe-separated names.
+   */
+  name?: string | readonly string[]
+
+  /**
+   * Filter by fuzzy card name.
+   */
+  fname?: string
+
+  /**
+   * Filter by card passcode. Arrays are sent as comma-separated IDs.
+   */
+  id?: number | string | readonly (number | string)[]
+
+  /**
+   * Filter by Konami card ID.
+   */
+  konami_id?: number | string
+
+  /**
+   * Filter by card type.
+   */
+  type?: YgoProMultiParamValue
+
+  /**
+   * Filter by ATK value. Supports lt/lte/gt/gte prefixes.
+   */
+  atk?: YgoProComparableNumber
+
+  /**
+   * Filter by DEF value. Supports lt/lte/gt/gte prefixes.
+   */
+  def?: YgoProComparableNumber
+
+  /**
+   * Filter by Level or Rank. Supports lt/lte/gt/gte prefixes.
+   */
+  level?: YgoProComparableNumber
+
+  /**
+   * Filter by monster race or Spell/Trap race.
+   */
+  race?: YgoProMultiParamValue
+
+  /**
+   * Filter by monster attribute.
+   */
+  attribute?: YgoProMultiParamValue
+
+  /**
+   * Filter by Link value.
+   */
+  link?: number | string
+
+  /**
+   * Filter by Link Marker value.
+   */
+  linkmarker?: YgoProMultiParamValue
+
+  /**
+   * Filter by Pendulum Scale value.
+   */
+  scale?: number | string
+
+  /**
+   * Filter by card set name.
+   */
+  cardset?: string
+
+  /**
+   * Filter by archetype name.
+   */
+  archetype?: string
+
+  /**
+   * Filter by banlist.
+   */
+  banlist?: YgoProBanlist
+
+  /**
+   * Sort the returned cards.
+   */
+  sort?: YgoProSort
+
+  /**
    * Include YGOPRODeck misc info by sending ?misc=yes.
    */
   misc?: boolean
+
+  /**
+   * Filter cards by supported play format.
+   */
+  format?: YgoProFormat
+
+  /**
+   * Filter to cards released on or after this date in YYYY-mm-dd format.
+   */
+  startdate?: string
+
+  /**
+   * Filter to cards released on or before this date in YYYY-mm-dd format.
+   */
+  enddate?: string
+
+  /**
+   * Select the release date region used by startdate and enddate.
+   */
+  dateregion?: YgoProDateRegion
+
+  /**
+   * Replace internal card set data with TCGplayer card set data.
+   */
+  tcgplayer_data?: boolean
+
+  /**
+   * Filter to cards considered staples.
+   */
+  staple?: boolean
+
+  /**
+   * Filter by whether cards have actual effect text.
+   */
+  has_effect?: boolean
+
+  /**
+   * Limit the number of returned cards.
+   */
+  num?: number
+
+  /**
+   * Offset the returned cards for pagination.
+   */
+  offset?: number
 }
 
 /**
@@ -157,20 +305,67 @@ export async function fetchYgoProLastModified(options: YgoProFetchOptions = {}):
 
 function buildYgoProDataUrl(options: YgoProFetchOptions): URL {
   const url = new URL(options.url ?? DEFAULT_DATA_URL)
-
-  if (options.language !== undefined) {
-    url.searchParams.set("language", options.language)
+  const queryParams = {
+    language: options.language,
+    name: serialiseMultiParam(options.name, "|"),
+    fname: options.fname,
+    id: serialiseMultiParam(options.id),
+    konami_id: options.konami_id,
+    type: serialiseMultiParam(options.type),
+    atk: options.atk,
+    def: options.def,
+    level: options.level,
+    race: serialiseMultiParam(options.race),
+    attribute: serialiseMultiParam(options.attribute),
+    link: options.link,
+    linkmarker: serialiseMultiParam(options.linkmarker),
+    scale: options.scale,
+    cardset: options.cardset,
+    archetype: options.archetype,
+    banlist: options.banlist,
+    sort: options.sort,
+    format: options.format,
+    has_effect: serialiseBooleanParam(options.has_effect),
+    startdate: options.startdate,
+    enddate: options.enddate,
+    dateregion: options.dateregion,
+    num: options.num,
+    offset: options.offset,
   }
 
-  if (options.misc !== undefined) {
-    if (options.misc) {
-      url.searchParams.set("misc", "yes")
+  const yesParam = {
+    misc: serialiseYesParam(options.misc),
+    staple: serialiseYesParam(options.staple),
+    tcgplayer_data: serialiseYesParam(options.tcgplayer_data),
+  }
+
+  for (const [key, value] of Object.entries(queryParams)) {
+    if (value !== undefined) {
+      url.searchParams.set(key, String(value))
+    }
+  }
+
+  for (const [key, value] of Object.entries(yesParam)) {
+    if (value) {
+      url.searchParams.set(key, "yes")
     } else {
-      url.searchParams.delete("misc")
+      url.searchParams.delete(key)
     }
   }
 
   return url
+}
+
+function serialiseMultiParam(value: YgoProMultiParamValue | undefined, separator = ",") {
+  return Array.isArray(value) ? value.join(separator) : value
+}
+
+function serialiseYesParam(value: boolean | undefined): boolean {
+  return value === true
+}
+
+function serialiseBooleanParam(value: boolean | undefined) {
+  return value === undefined ? undefined : String(value)
 }
 
 /**
