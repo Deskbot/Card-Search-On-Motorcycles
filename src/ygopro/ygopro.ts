@@ -1,7 +1,6 @@
 import * as rt from "runtypes"
 
 const DEFAULT_DATA_URL = new URL("https://db.ygoprodeck.com/api/v7/cardinfo.php")
-const DELETE_QUERY_PARAM = Symbol("delete query param")
 
 const nullableNumber = rt.Union(rt.Number, rt.Null)
 const nullableString = rt.Union(rt.String, rt.Null)
