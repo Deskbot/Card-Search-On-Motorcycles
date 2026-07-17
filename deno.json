@@ -1,6 +1,7 @@
 {
-  "name": "card-search-on-motorcycles",
+  "name": "@thomas-richards/card-search-on-motorcycles",
   "version": "0.0.0",
+
   "compilerOptions": {
     "lib": ["deno.worker"]
   },
@@ -10,7 +11,7 @@
   "exports": {
     ".": "./src/search/mod.ts",
     "./cache": "./src/cache/mod.ts",
-    "./ygopro": "./src/ydk/mod.ts"
+    "./ygopro": "./src/ygopro/mod.ts"
   },
   "imports": {
     "@deno/dnt": "jsr:@deno/dnt@^0.42.3",
@@ -25,6 +26,7 @@
     "operatorPosition": "nextLine",
     "semiColons": false
   },
+  "license": "",
   "tasks": {
     "publish-npm": "deno run             --allow-read --allow-write                         ./scripts/buildNpm.ts && deno run test && npm publish --prefix npm",
     "cli":         "deno run             --allow-read --allow-write --allow-net             ./src/cli.ts",
