@@ -38,7 +38,7 @@ function defaultLoadCardIndexOptions(): LoadCardIndexOptions {
   }
 }
 
-export async function defaultFetchCards() {
+export async function defaultFetchCards(): Promise<Searchable[]> {
   const data = await fetchYgoProCards()
   return data.cards.map(card => newSearchable(card.id, card.name))
 }

@@ -1,98 +1,85 @@
-import * as rt from "runtypes"
+import { ygoProDataShapeRt } from "./validation.ts"
 
 const DEFAULT_DATA_URL = new URL("https://db.ygoprodeck.com/api/v7/cardinfo.php")
 
-const nullableNumber = rt.Union(rt.Number, rt.Null)
-const nullableString = rt.Union(rt.String, rt.Null)
-
-const cardImageShape = rt.Object({
-  id: rt.Number,
-  image_url: rt.String,
-  image_url_small: rt.String,
-  image_url_cropped: rt.String,
-})
-
-const cardPriceShape = rt.Object({
-  cardmarket_price: rt.String,
-  tcgplayer_price: rt.String,
-  ebay_price: rt.String,
-  amazon_price: rt.String,
-  coolstuffinc_price: rt.String,
-})
-
-const cardSetShape = rt.Object({
-  set_name: rt.String,
-  set_code: rt.String,
-  set_rarity: rt.String,
-  set_rarity_code: rt.String,
-  set_price: rt.String,
-})
-
-const banlistInfoShape = rt.Object({
-  ban_tcg: rt.String.optional(),
-  ban_ocg: rt.String.optional(),
-  ban_goat: rt.String.optional(),
-})
-
-const miscInfoShape = rt.Object({
-  beta_id: rt.Number.optional(),
-  beta_name: rt.String.optional(),
-  views: rt.Number,
-  viewsweek: rt.Number,
-  upvotes: rt.Number,
-  downvotes: rt.Number,
-  formats: rt.Array(rt.String),
-  treated_as: rt.String.optional(),
-  tcg_date: rt.String.optional(),
-  ocg_date: rt.String.optional(),
-  konami_id: rt.Number.optional(),
-  md_rarity: rt.String.optional(),
-  has_effect: rt.Number,
-  staple: rt.String.optional(),
-  question_atk: rt.Number.optional(),
-  question_def: rt.Number.optional(),
-})
-
-const ygoProDataShape = {
-  data: rt.Array(
-    rt.Object({
-      id: rt.Number,
-      name: rt.String,
-      type: rt.String,
-      humanReadableCardType: rt.String,
-      frameType: rt.String,
-      desc: rt.String,
-      race: rt.String,
-      typeline: rt.Array(rt.String).optional(),
-      atk: nullableNumber.optional(),
-      def: nullableNumber.optional(),
-      level: nullableNumber.optional(),
-      attribute: nullableString.optional(),
-      archetype: rt.String.optional(),
-      scale: rt.Number.optional(),
-      pend_desc: rt.String.optional(),
-      monster_desc: rt.String.optional(),
-      linkval: rt.Number.optional(),
-      linkmarkers: rt.Array(rt.String).optional(),
-      ygoprodeck_url: rt.String,
-      card_images: rt.Array(cardImageShape),
-      card_prices: rt.Array(cardPriceShape),
-      card_sets: rt.Array(cardSetShape).optional(),
-      banlist_info: banlistInfoShape.optional(),
-      misc_info: rt.Array(miscInfoShape).optional(),
-    }),
-  ),
+export interface YugiohCard {
+  id: number
+  name: string
+  type: string
+  humanReadableCardType: string
+  frameType: string
+  desc: string
+  race: string
+  typeline?: string[]
+  atk?: number | null
+  def?: number | null
+  level?: number | null
+  attribute?: string | null
+  archetype?: string
+  scale?: number
+  pend_desc?: string
+  monster_desc?: string
+  linkval?: number
+  linkmarkers?: string[]
+  ygoprodeck_url: string
+  card_images: YgoProCardImage[]
+  card_prices: YgoProCardPrice[]
+  card_sets?: YgoProCardSet[]
+  banlist_info?: YgoProBanlistInfo
+  misc_info?: YgoProMiscInfo[]
 }
 
-export const ygoProDataShapeRt: rt.Object<typeof ygoProDataShape> = rt.Object(ygoProDataShape)
+export interface YgoProCardImage {
+  id: number
+  image_url: string
+  image_url_small: string
+  image_url_cropped: string
+}
 
-export type YugiohCard = rt.Static<(typeof ygoProDataShape)["data"]>[number]
-export type YgoProCardImage = rt.Static<typeof cardImageShape>
-export type YgoProCardPrice = rt.Static<typeof cardPriceShape>
-export type YgoProCardSet = rt.Static<typeof cardSetShape>
-export type YgoProBanlistInfo = rt.Static<typeof banlistInfoShape>
-export type YgoProMiscInfo = rt.Static<typeof miscInfoShape>
-export type YgoProData = rt.Static<typeof ygoProDataShapeRt>
+export interface YgoProCardPrice {
+  cardmarket_price: string
+  tcgplayer_price: string
+  ebay_price: string
+  amazon_price: string
+  coolstuffinc_price: string
+}
+
+export interface YgoProCardSet {
+  set_name: string
+  set_code: string
+  set_rarity: string
+  set_rarity_code: string
+  set_price: string
+}
+
+export interface YgoProBanlistInfo {
+  ban_tcg?: string
+  ban_ocg?: string
+  ban_goat?: string
+}
+
+export interface YgoProMiscInfo {
+  beta_id?: number
+  beta_name?: string
+  views: number
+  viewsweek: number
+  upvotes: number
+  downvotes: number
+  formats: string[]
+  treated_as?: string
+  tcg_date?: string
+  ocg_date?: string
+  konami_id?: number
+  md_rarity?: string
+  has_effect: number
+  staple?: string
+  question_atk?: number
+  question_def?: number
+}
+
+export interface YgoProData {
+  data: YugiohCard[]
+}
 
 export type YgoProLanguage = "fr" | "de" | "it" | "pt"
 export type YgoProComparison = "lt" | "lte" | "gt" | "gte"
