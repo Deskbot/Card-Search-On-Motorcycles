@@ -28,6 +28,7 @@ await build({
   package: {
     name: "card-search-on-motorcycles",
     version: denoConfig.version,
+    license: "./LICENSE.md",
     type: "module",
     types: "./esm/search/mod.d.ts",
     publishConfig: {
