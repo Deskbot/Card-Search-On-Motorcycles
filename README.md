@@ -1,13 +1,12 @@
 # Card Search On Motorcycles
 
-Fast generic card-name search, originally built for Yu-Gi-Oh.
+Fast fuzzy card-name search, originally built for Yu-Gi-Oh.
 
 ## What it does
 
-- Builds a fuzzy search index for card names.
-- Runs browser-safe searches against a prebuilt index.
-- Offers backend helpers for fetching, building, saving, and loading indexes.
-- Preserves extra fields on your own card types through indexing and search results.
+- Builds an index of card names for fuzzy searching.
+- Runs browser-safe searches against the prebuilt index.
+- Offers helpers for fetching card data and serializing indexes.
 
 ## Install
 
@@ -15,55 +14,76 @@ Fast generic card-name search, originally built for Yu-Gi-Oh.
 npm i card-search-on-motorcycles
 ```
 
-or
+or (coming soon)
 
 ```sh
-deno add jsr:card-search-on-motorcycles
+deno add jsr:@thomas-richards/card-search-on-motorcycles
 ```
 
 ## Browser-safe search
 
-Use the root export when you already have card records or a serialized index.
-
 ```ts
-import { buildCardIndex, findMatches, prepareSearchableCard } from "card-search-on-motorcycles"
+import { buildCardIndex, findMatches, newSearchable } from "card-search-on-motorcycles"
 
+// Create indexable cards. This just contains card indexes and names.
 const cards = [
-  prepareSearchableCard({
-    id: 1,
-    name: "Dark Magician",
-    archetype: "Dark Magician",
-  }),
+  newSearchable(1, "Dark Magician"),
+  newSearchable(2, "Blue-Eyes White Dragon"),
 ]
 
 const index = buildCardIndex(cards)
-const { results } = findMatches("dark magician", index)
+const results = findMatches("drk magicia", index)
 
-console.log(results[0].archetype)
+// If you want more data about the card, you will have to store it elsewhere and use the id to retrieve it.
+console.log(results[0].id, results[0].name)
 ```
 
 ## Backend caching
 
-Caching is opt-in. If you do not pass cache paths, the library will not read or write cache files.
+Caching is opt-in and intended for backend use.
 
 ```ts
-import { loadCardIndex } from "card-search-on-motorcycles/backend"
-import { fetchCardData } from "card-search-on-motorcycles/yugioh"
+import { defaultFetchCards, loadCardIndex } from "card-search-on-motorcycles/cache"
 
 const index = await loadCardIndex({
-  fetchCards: fetchCardData,
+  fetchCards: defaultFetchCards,
   cardDataCacheFile: "./cache/cards.json",
   indexCacheFile: "./cache/index.json",
   indexGzipCacheFile: "./cache/index.json.gz",
 })
 ```
 
+Use `cardDataCacheFile` to cache fetched card data, `indexCacheFile` to cache the serialized search index, and `indexGzipCacheFile` when you also want a gzipped index file for serving to browsers.
+
+## YgoPro data
+
+Use the YgoPro entry point when you want to fetch card data yourself. It returns the full card records from YgoPro, plus the endpoint's `Last-Modified` date when one is available.
+
+```ts
+import { fetchYgoProCards } from "card-search-on-motorcycles/ygopro"
+
+const { cards, lastModified } = await fetchYgoProCards()
+
+for (const card of cards) {
+  console.log(card.name, card.atk, card.def)
+}
+```
+
+You can pass YgoPro query options through `fetchYgoProCards` when you only need part of the database.
+
+```ts
+const { cards } = await fetchYgoProCards({
+  fname: "magician",
+  type: "Effect Monster",
+  sort: "name",
+})
+```
+
 ## Entry points
 
 - `card-search-on-motorcycles` exports browser-safe indexing, serialization, and search APIs.
-- `card-search-on-motorcycles/backend` exports Deno file-cache helpers.
-- `card-search-on-motorcycles/yugioh` exports YGOPRODeck fetching and mapping helpers.
-- `card-search-on-motorcycles/cli` exports the interactive CLI script.
+- `card-search-on-motorcycles/cache` exports Deno file-cache helpers.
+- `card-search-on-motorcycles/ygopro` exports YgoPro fetching and mapping helpers.
 
 ## Development
 
@@ -75,9 +95,6 @@ Install Deno.
 deno test --parallel --allow-read --allow-write --allow-net
 ```
 
-The real Yu-Gi-Oh search tests use the explicit test cache under `/tmp/ytdb-cache`. If that cache is missing, tests fetch data
-from YGOPRODeck.
-
 ### CLI Tool
 
 Use this for playing around with the search.
@@ -88,10 +105,12 @@ Use this for playing around with the search.
 
 ### Publish
 
+JSR
 ```sh
 deno publish
 ```
 
+NPM
 ```sh
 deno run publish-npm
 ```
