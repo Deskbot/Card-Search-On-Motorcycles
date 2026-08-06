@@ -5,6 +5,7 @@ import { build, emptyDir } from "@deno/dnt"
 await emptyDir("./npm")
 
 const denoConfig = JSON.parse(await Deno.readTextFile("deno.json")) as {
+  name: string
   version: string
 }
 
@@ -29,6 +30,9 @@ await build({
     version: denoConfig.version,
     type: "module",
     types: "./esm/search/mod.d.ts",
+    publishConfig: {
+      access: "public",
+    },
   },
 
   // disable CommonJS output
