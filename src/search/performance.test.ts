@@ -95,6 +95,11 @@ const performanceCases: PerfCases = {
     { query: "ghostrick goroun", expected: "Ghostrick-Go-Round" },
   ],
 
+  spacing: [
+    { query: "doom caliber", expected: "Doomcaliber Knight" },
+    { query: "shadowmist", expected: "Elemental HERO Shadow Mist" },
+  ],
+
   typos: [
     { query: "dandylin", expected: "Dandylion" },
     { query: "bred", expected: "Cross Breed" },

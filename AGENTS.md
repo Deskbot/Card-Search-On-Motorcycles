@@ -16,6 +16,8 @@
 **Run cli:** `deno run --allow-read search/main.ts` (or `bash scripts/cli.sh`)
 **Run tests:** `cd search && deno test --parallel`
 
+Grant deno the minimal permissions a command needs. Never use `--allow-all`. For example, the search and performance tests need only `--allow-read --allow-write` when the card cache exists.
+
 ## Prerequisites
 
 - Deno
