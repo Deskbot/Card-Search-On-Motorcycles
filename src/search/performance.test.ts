@@ -97,6 +97,8 @@ const performanceCases: PerfCases = {
 
   spacing: [
     { query: "doom caliber", expected: "Doomcaliber Knight" },
+    { query: "doom calibre", expected: "Doomcaliber Knight" },
+    { query: "doom cal", expected: "Doomcaliber Knight" },
     { query: "shadowmist", expected: "Elemental HERO Shadow Mist" },
   ],
 

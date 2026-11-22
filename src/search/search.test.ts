@@ -289,6 +289,16 @@ Deno.test(async function spacing_querySplitsNameWord_doomcaliber() {
   const results = await getMatches("doom caliber")
   assertEquals(results[0].name, "Doomcaliber Knight")
 })
+Deno.test(async function spacing_querySplitsNameWord_typo_doomcalibre() {
+  // The user has split a single word of the card name with a space, and used the British spelling of "caliber"
+  const results = await getMatches("doom calibre")
+  assertEquals(results[0].name, "Doomcaliber Knight")
+})
+Deno.test(async function spacing_querySplitsNameWord_prefix_doomcal() {
+  // The user has split a single word of the card name with a space, and hasn't finished typing
+  const results = await getMatches("doom cal")
+  assertEquals(results[0].name, "Doomcaliber Knight")
+})
 Deno.test(async function spacing_queryJoinsNameWords_shadowmist() {
   // The user has joined two words of the card name together without a space
   const results = await getMatches("shadowmist")
