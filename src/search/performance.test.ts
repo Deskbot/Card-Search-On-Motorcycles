@@ -99,6 +99,9 @@ const performanceCases: PerfCases = {
     { query: "doom caliber", expected: "Doomcaliber Knight" },
     { query: "doom calibre", expected: "Doomcaliber Knight" },
     { query: "doom cal", expected: "Doomcaliber Knight" },
+    { query: "minefield driller", expected: "Minefieldriller" },
+    { query: "mine field driller", expected: "Minefieldriller" },
+    { query: "mine fieldriller", expected: "Minefieldriller" },
     { query: "shadowmist", expected: "Elemental HERO Shadow Mist" },
   ],
 

@@ -299,6 +299,22 @@ Deno.test(async function spacing_querySplitsNameWord_prefix_doomcal() {
   const results = await getMatches("doom cal")
   assertEquals(results[0].name, "Doomcaliber Knight")
 })
+// "Minefieldriller" is "minefield" and "driller" sharing their "d", so splitting the name never gives both words.
+Deno.test(async function spacing_querySplitsSharedLetterWord_minefieldDriller() {
+  // The user has typed the two words the name is made from
+  const results = await getMatches("minefield driller")
+  assertEquals(results[0].name, "Minefieldriller")
+})
+Deno.test(async function spacing_querySplitsSharedLetterWord_mineFieldDriller() {
+  // The user has also split "minefield"
+  const results = await getMatches("mine field driller")
+  assertEquals(results[0].name, "Minefieldriller")
+})
+Deno.test(async function spacing_querySplitsNameWord_mineFieldriller() {
+  // The user has split the name at a word boundary that leaves the shared letter in place
+  const results = await getMatches("mine fieldriller")
+  assertEquals(results[0].name, "Minefieldriller")
+})
 Deno.test(async function spacing_queryJoinsNameWords_shadowmist() {
   // The user has joined two words of the card name together without a space
   const results = await getMatches("shadowmist")
