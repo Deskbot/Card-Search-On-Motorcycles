@@ -4,6 +4,7 @@ import { BKTree, buildBKTree, deserializeBKTree, SerializableBKTree, serializeBK
 import { generateNgrams } from "./ngrams.ts"
 import { NGRAM_SIZE } from "./search-config.ts"
 import { buildTrie, Trie } from "./trie.ts"
+import { WordSpan } from "./text.ts"
 import { Searchable } from "./types.ts"
 
 export type IndexFile = {
@@ -34,7 +35,14 @@ export function buildCardIndex(cardsData: Iterable<Searchable>): Index {
   const allWords = new Set<string>()
   const cards: Map<number, Searchable> = new Map()
 
-  for (const card of cardsData) {
+  // Compound words can only be split once we know the vocabulary of every card name.
+  const cardList = [...cardsData]
+  const vocabulary = singleWordVocabulary(cardList)
+  for (const card of cardList) {
+    addCompoundWordSplits(card, vocabulary)
+  }
+
+  for (const card of cardList) {
     const exactList = exact.get(card.norm) ?? []
     exactList.push(card)
     exact.set(card.norm, exactList)
@@ -69,6 +77,61 @@ export function buildCardIndex(cardsData: Iterable<Searchable>): Index {
     ngrams,
     wordTree: buildBKTree(allWords),
     wordTrie: buildTrie(allWords),
+  }
+}
+
+/** Shortest part a compound word may be split into, so that words like "a" and "of" don't cause spurious splits. */
+const MIN_SPLIT_PART_LENGTH = 3
+
+/**
+ * Collects the words that appear as a single word (or a single hyphenated part) in any card name.
+ */
+function singleWordVocabulary(cards: Searchable[]): Set<string> {
+  const vocabulary = new Set<string>()
+  for (const card of cards) {
+    for (const [word, spans] of Object.entries(card.wordSpans)) {
+      if (spans.some((span) => span.end - span.start === 1)) {
+        vocabulary.add(word)
+      }
+    }
+  }
+  return vocabulary
+}
+
+/**
+ * Treats compound words such as "doomcaliber" as if they were hyphenated ("doom-caliber"),
+ * when both parts are words found elsewhere in card names.
+ * This lets a query that separates the parts ("doom caliber") match each part as a whole word.
+ * Only the word spans change: initials and word count stay as they are, so "dk" still finds "Doomcaliber Knight".
+ */
+function addCompoundWordSplits(card: Searchable, vocabulary: Set<string>) {
+  const additions: WordSpan[] = []
+
+  for (const [word, spans] of Object.entries(card.wordSpans)) {
+    for (const span of spans) {
+      if (span.end - span.start !== 1) {
+        continue
+      }
+
+      for (let i = MIN_SPLIT_PART_LENGTH; i <= word.length - MIN_SPLIT_PART_LENGTH; i++) {
+        const left = word.slice(0, i)
+        const right = word.slice(i)
+        if (!vocabulary.has(left) || !vocabulary.has(right)) {
+          continue
+        }
+
+        // Both parts sit within the one word position, so split it in half.
+        // This keeps the parts in order for ordered match scoring, without shifting the positions of later words.
+        const middle = span.start + 0.5
+        additions.push({ word: left, start: span.start, end: middle })
+        additions.push({ word: right, start: middle, end: span.end })
+      }
+    }
+  }
+
+  for (const addition of additions) {
+    card.wordSpans[addition.word] ??= []
+    card.wordSpans[addition.word].push(addition)
   }
 }
 
