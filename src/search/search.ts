@@ -277,8 +277,10 @@ function fuzzyMatching(
       // Fuzzy matches, e.g. "doom calibre" for "doomcaliber".
       // The distance must be less than the length of every word in the group. Otherwise a single word would match by
       // dropping the others, e.g. "d prison" would match "prison" and stop "d" being scored as a prefix.
+      // A group fuzzy match also earns overlap credit like an exact word, so it is held to a stricter distance than a
+      // single word: one edit per 5 letters. e.g. "doomcalibre" may be 2 edits away, but "daradv" may not match "parade".
       const shortestWordLength = Math.min(...queryWords.slice(first, first + groupSize).map((word) => word.length))
-      const maxDistance = Math.min(MAX_BK_DISTANCE, Math.ceil(joined.length / 2), shortestWordLength - 1)
+      const maxDistance = Math.min(MAX_BK_DISTANCE, Math.floor(joined.length / 5), shortestWordLength - 1)
       for (const { word, distance } of searchBKTree(wordTree, joined, maxDistance)) {
         for (const card of words.get(word) ?? []) {
           if (claimGroup(card, first, groupSize)) {
