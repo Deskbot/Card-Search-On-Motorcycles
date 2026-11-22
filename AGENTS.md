@@ -33,3 +33,7 @@ Grant deno the minimal permissions a command needs. Never use `--allow-all`. For
 - Prefer undefined over null.
 - 2 space indents
 - Prefer conjunctions at the start of a line when an expression is broken over multiple lines
+
+## Version Control
+
+* Agents must never push to remote repos or package managers.
