@@ -233,8 +233,10 @@ Deno.test(async function prefer_closerToNumberOfWords() {
 
   // This shows we're not preferring  "Arcana Force Ex - The Chaos Ruler" due to the alphabet.
   // We want to prefer words closer to the input number of words.
+  // Uses wordCount rather than the number of word spans, because spans also include alternative forms of words
+  // (hyphenated combinations and compound word parts).
   for (const result of results) {
-    assertEquals(Object.keys(result.wordSpans).length, 2)
+    assertEquals(result.wordCount, 2)
   }
 })
 
