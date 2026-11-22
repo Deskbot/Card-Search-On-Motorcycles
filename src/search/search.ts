@@ -555,13 +555,21 @@ function recordGroupMatch(
  * We greedily choose the earliest card-word position for each query word that
  * still comes after the previous chosen position. The result is a score that
  * prefers cards where the candidate matches preserve the input word order.
+ *
+ * Also returns the coverage: how many word positions of the card name the chosen spans cover.
+ * A whole word covers 1 and a compound word part (e.g. "dandy" in "dandylion") covers less,
+ * so matches on whole words can be preferred over matches on parts of words.
  */
-function orderedMatchScore(orderedMatchCandidates: WordSpan[][], debug: SearchDebugInfo): number {
+function orderedMatchScore(
+  orderedMatchCandidates: WordSpan[][],
+  debug: SearchDebugInfo,
+): { score: number; coverage: number } {
   const orderStart = performance.now()
 
   let previousEnd = 0
   let previousMatch: WordSpan | undefined
   let score = 0
+  let coverage = 0
 
   for (const candidates of orderedMatchCandidates) {
     // The later words of a joined group continue the group's match rather than needing a span of their own.
@@ -587,13 +595,14 @@ function orderedMatchScore(orderedMatchCandidates: WordSpan[][], debug: SearchDe
       continue
     }
     score += 1
+    coverage += bestMatch.end - bestMatch.start
     previousEnd = bestMatch.end
     previousMatch = bestMatch
   }
 
   debug.orderTime += performance.now() - orderStart
 
-  return score
+  return { score, coverage }
 }
 
 function buildNgramCandidates(
@@ -634,7 +643,8 @@ function buildNgramCandidates(
 type FuzzyCardScores<S extends Searchable> = {
   card: S
   overlapTotal: number
-  orderedQuality?: number
+  /** Computed lazily while sorting, as it is only needed to break ties. */
+  orderedQuality?: { score: number; coverage: number }
   prefixQuality: number
   bkQuality: number
 
@@ -729,14 +739,16 @@ function fuzzySort(
     }
 
     // Prefer cards whose words match the query from left to right.
-    if (a.orderedQuality === undefined) {
-      a.orderedQuality = orderedMatchScore(a.inputToPossibleSpans, debug)
+    a.orderedQuality ??= orderedMatchScore(a.inputToPossibleSpans, debug)
+    b.orderedQuality ??= orderedMatchScore(b.inputToPossibleSpans, debug)
+    if (a.orderedQuality.score !== b.orderedQuality.score) {
+      return b.orderedQuality.score - a.orderedQuality.score
     }
-    if (b.orderedQuality === undefined) {
-      b.orderedQuality = orderedMatchScore(b.inputToPossibleSpans, debug)
-    }
-    if (a.orderedQuality !== b.orderedQuality) {
-      return b.orderedQuality - a.orderedQuality
+
+    // Prefer cards where the ordered matches cover more of the name's words,
+    // e.g. "dandy" matching the whole word in "Dandy Whitelion" over part of the word in "Dandylion".
+    if (a.orderedQuality.coverage !== b.orderedQuality.coverage) {
+      return b.orderedQuality.coverage - a.orderedQuality.coverage
     }
 
     // Prefer names that are similar in length to the input.
