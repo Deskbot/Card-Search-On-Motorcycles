@@ -11,6 +11,7 @@ export type SearchDebugInfo = {
   query: string
   exactTime: number
   abbrevTime: number
+  joinTime: number
   initialsTime: number
   overlapsTime: number
   trieTime: number
@@ -27,6 +28,7 @@ function initSearchDebugInfo(query: string): SearchDebugInfo {
     query,
     exactTime: 0,
     abbrevTime: 0,
+    joinTime: 0,
     initialsTime: 0,
     overlapsTime: 0,
     trieTime: 0,
@@ -43,6 +45,7 @@ export function debugInfoToString(info: SearchDebugInfo): string {
   const table = {
     exact: info.exactTime.toFixed(2) + "ms",
     abbrevTime: info.abbrevTime.toFixed(2) + "ms",
+    join: info.joinTime.toFixed(2) + "ms",
     initials: info.initialsTime.toFixed(2) + "ms",
     overlaps: info.overlapsTime.toFixed(2) + "ms",
     trie: info.trieTime.toFixed(2) + "ms",
@@ -217,6 +220,76 @@ function fuzzyMatching(
     () => new Set(),
   )
 
+  /**
+   * Claims the query positions of a group of joined query words for a card, so that a card is only scored once for
+   * each query word. Returns false if the card is already a result or any of the positions are already claimed.
+   */
+  function claimGroup(card: Searchable, first: number, size: number): boolean {
+    if (resultSet.has(card.id)) {
+      return false
+    }
+    for (let position = first; position < first + size; position++) {
+      if (queryWordToCardsMatched[position].has(card.id)) {
+        return false
+      }
+    }
+    for (let position = first; position < first + size; position++) {
+      queryWordToCardsMatched[position].add(card.id)
+    }
+    if (!fuzzyResults.has(card.id)) {
+      potentialCards += 1
+    }
+    return true
+  }
+
+  // 3.0 Groups of adjacent query words joined together, longest group first.
+  // Users may put a space inside a single word of a card name, e.g. "doom caliber" for "Doomcaliber Knight".
+  // Groups are matched before single words so that their cards are found before single words fill the candidates.
+  // A group match is scored as if its words had matched separately: every word but the last matches exactly,
+  // and the last word matches exactly, as a prefix, or fuzzily.
+  const joinStart = performance.now()
+  for (let groupSize = queryWords.length; groupSize >= 2; groupSize--) {
+    for (let first = 0; first + groupSize <= queryWords.length; first++) {
+      const joined = queryWords.slice(first, first + groupSize).join("")
+      const lastWord = queryWords[first + groupSize - 1]
+
+      // Exact matches on the joined words.
+      for (const card of words.get(joined) ?? []) {
+        if (claimGroup(card, first, groupSize)) {
+          const scores = getOrCreateFuzzyScores(card)
+          recordGroupMatch(scores, first, groupSize, joined)
+          scores.overlapTotal += groupSize
+        }
+      }
+
+      // Prefix matches, e.g. "doom cal" for "doomcaliber".
+      for (const word of searchTrie(wordTrie, joined)) {
+        for (const card of words.get(word) ?? []) {
+          if (claimGroup(card, first, groupSize)) {
+            const scores = getOrCreateFuzzyScores(card)
+            recordGroupMatch(scores, first, groupSize, word)
+            scores.overlapTotal += groupSize - 1
+            scores.prefixQuality += lastWord.length
+          }
+        }
+      }
+
+      // Fuzzy matches, e.g. "doom calibre" for "doomcaliber".
+      const maxDistance = Math.min(MAX_BK_DISTANCE, Math.ceil(joined.length / 2))
+      for (const { word, distance } of searchBKTree(wordTree, joined, maxDistance)) {
+        for (const card of words.get(word) ?? []) {
+          if (claimGroup(card, first, groupSize)) {
+            const scores = getOrCreateFuzzyScores(card)
+            recordGroupMatch(scores, first, groupSize, word)
+            scores.overlapTotal += groupSize - 1
+            scores.bkQuality += bkQuality(joined, word, distance)
+          }
+        }
+      }
+    }
+  }
+  debug.joinTime = performance.now() - joinStart
+
   // 3.1 Cards with exact overlapping words. Use the cached word map to reduce candidates.
   const overlapsStart = performance.now()
   for (let queryWordIndex = 0; queryWordIndex < queryWords.length; queryWordIndex++) {
@@ -356,6 +429,37 @@ function recordWordMatch(
 }
 
 /**
+ * A span matched by a group of joined query words. The same object is recorded against every query word in the group.
+ */
+type GroupSpan = WordSpan & { queryGroup: true }
+
+/**
+ * Records that a group of adjacent query words, joined together, matched a word in the card name.
+ * @param cardScores Scores for a card
+ * @param first The position of the group's first query word in the input
+ * @param size The number of query words in the group
+ * @param word The word in the card name that the joined query words matched
+ */
+function recordGroupMatch(
+  cardScores: FuzzyCardScores<Searchable>,
+  first: number,
+  size: number,
+  word: string,
+) {
+  const spans = cardScores.card.wordSpans[word]
+  if (spans === undefined) {
+    return
+  }
+
+  for (const span of spans) {
+    const groupSpan: GroupSpan = { ...span, queryGroup: true }
+    for (let position = first; position < first + size; position++) {
+      cardScores.inputToPossibleSpans[position].push(groupSpan)
+    }
+  }
+}
+
+/**
  * Compute how many query words can be matched in left-to-right order.
  *
  * We greedily choose the earliest card-word position for each query word that
@@ -366,9 +470,20 @@ function orderedMatchScore(orderedMatchCandidates: WordSpan[][], debug: SearchDe
   const orderStart = performance.now()
 
   let previousEnd = 0
+  let previousMatch: WordSpan | undefined
   let score = 0
 
   for (const candidates of orderedMatchCandidates) {
+    // The later words of a joined group continue the group's match rather than needing a span of their own.
+    if (
+      previousMatch !== undefined
+      && "queryGroup" in previousMatch
+      && candidates.includes(previousMatch)
+    ) {
+      score += 1
+      continue
+    }
+
     let bestMatch: WordSpan | undefined
     for (const candidate of candidates) {
       if (
@@ -383,6 +498,7 @@ function orderedMatchScore(orderedMatchCandidates: WordSpan[][], debug: SearchDe
     }
     score += 1
     previousEnd = bestMatch.end
+    previousMatch = bestMatch
   }
 
   debug.orderTime += performance.now() - orderStart
