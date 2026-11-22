@@ -174,11 +174,15 @@ async function loadCardsForIndex(options: LoadCardIndexOptions): Promise<Searcha
     throw new Error("loadCardIndex requires cards or fetchCards when no valid index cache exists.")
   }
 
-  return loadCardData({
+  const cards = await loadCardData({
     cacheFile: options.cardDataCacheFile,
     fetchCards: options.fetchCards,
     maxAgeMs: options.maxAgeMs,
   })
+
+  // Rebuild each card from its id and name rather than trusting the cached derived fields (norm, word spans, etc.),
+  // so that changes to how cards are tokenised take effect without needing to re-fetch the card data.
+  return cards.map((card) => newSearchable(card.id, card.name))
 }
 
 function isExpired(mtime: Date, maxAgeMs = DEFAULT_CACHE_MAX_AGE_MS): boolean {
