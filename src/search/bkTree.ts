@@ -1,4 +1,5 @@
 import { shuffle } from "../util/array.ts"
+import { seededRandom } from "../util/random.ts"
 import { sortedArray, SortedArray } from "./array.ts"
 import { boundedLevenshtein, levenshtein } from "./text.ts"
 
@@ -45,7 +46,14 @@ function getMaxDepth(tree: BKTree): number {
   return depth(tree.root)
 }
 
-export function buildBKTree(words: Set<string>): Readonly<BKTree> {
+/**
+ * Seed for shuffling words before they are inserted into a BK-tree.
+ * The tree's shape, and so its search speed, depends on the insertion order. A fixed seed means the same words always
+ * build the same tree, so performance measurements are comparable between runs and between branches.
+ */
+const BK_TREE_SHUFFLE_SEED = 1
+
+export function buildBKTree(words: Set<string>, random = seededRandom(BK_TREE_SHUFFLE_SEED)): Readonly<BKTree> {
   const tree: BKTree = { root: null }
   if (words.size === 0) {
     return tree
@@ -57,7 +65,8 @@ export function buildBKTree(words: Set<string>): Readonly<BKTree> {
   const rootIndex = Math.floor(wordsByLength.length / 2)
   const rootWord = wordsByLength.splice(rootIndex, 1)[0]
 
-  const shuffled = shuffle(wordsByLength)
+  // Shuffle so that the tree isn't built in length order, which would make it deep and slow to search.
+  const shuffled = shuffle(wordsByLength, random)
 
   insertBKTree(tree, rootWord)
 
