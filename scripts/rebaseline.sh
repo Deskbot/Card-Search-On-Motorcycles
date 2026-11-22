@@ -1,2 +1,2 @@
-deno test --allow-read --allow-write src/search/performance.test.ts
+deno run perf
 mv ./perf/latest.csv ./perf/baseline.csv
