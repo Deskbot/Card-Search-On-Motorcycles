@@ -59,7 +59,10 @@ export function buildBKTree(words: Set<string>, random = seededRandom(BK_TREE_SH
     return tree
   }
 
-  const wordsByLength = [...words].sort((a, b) => a.length - b.length)
+  // Sort fully (by length, then alphabetically) so the tree doesn't depend on the order the words were collected in.
+  // Otherwise words of equal length keep their insertion order, and the seeded shuffle builds a different tree
+  // whenever that order changes, e.g. when indexing adds extra words to cards.
+  const wordsByLength = [...words].sort((a, b) => a.length - b.length || (a < b ? -1 : a > b ? 1 : 0))
 
   // find and remove the median word
   const rootIndex = Math.floor(wordsByLength.length / 2)
