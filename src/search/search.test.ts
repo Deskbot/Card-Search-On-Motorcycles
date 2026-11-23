@@ -25,8 +25,11 @@ function loadTestIndex(): Promise<Index> {
   return testIndex
 }
 
-async function getMatches(query: string): Promise<Searchable[]> {
-  const matches = findMatchesWithDebug(query, await loadTestIndex())
+/**
+ * @param limit The most results to return. Defaults to the search's own limit.
+ */
+async function getMatches(query: string, limit?: number): Promise<Searchable[]> {
+  const matches = findMatchesWithDebug(query, await loadTestIndex(), undefined, limit)
 
   if (debug) {
     console.info("Debug Info:", matches.debug.query)

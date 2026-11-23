@@ -73,14 +73,16 @@ export function debugInfoToString(info: SearchDebugInfo): string {
  *               It is better to create an index that does not contain unwanted cards.
  *               This feature is provided for scenarios where the set of wanted cards changes on the fly,
  *               and a building a new index is not practical.
+ * @param limit The most results to return. Larger limits find and sort more candidates, so take longer.
  * @returns A list of cards that match the query, sorted by closest match first.
  */
 export function findMatches(
   query: string,
   index: Index,
   filter?: (card: Searchable) => boolean,
+  limit: number = RESULTS_LIMIT,
 ): Searchable[] {
-  return findMatchesWithDebug(query, index, filter).results
+  return findMatchesWithDebug(query, index, filter, limit).results
 }
 
 /**
@@ -90,8 +92,13 @@ export function findMatchesWithDebug(
   query: string,
   index: Index,
   filter?: (card: Searchable) => boolean,
+  limit: number = RESULTS_LIMIT,
 ): { results: Searchable[]; debug: SearchDebugInfo }
 {
+  if (!Number.isInteger(limit) || limit < 1) {
+    throw new Error(`Expected the result limit to be a positive integer, but it was ${limit}.`)
+  }
+
   const { cards, exact, initials, ngrams } = index
   const debug = initSearchDebugInfo(query)
 
@@ -103,7 +110,7 @@ export function findMatchesWithDebug(
   const resultSet = new Set<number>()
   const append = (card: Searchable) => {
     const key = card.id
-    if (resultSet.has(key) || results.length >= RESULTS_LIMIT) {
+    if (resultSet.has(key) || results.length >= limit) {
       return
     }
     resultSet.add(key)
@@ -146,16 +153,16 @@ export function findMatchesWithDebug(
   debug.initialsTime = performance.now() - initialsStart
 
   // 4. Fuzzy matching.
-  if (resultSet.size < RESULTS_LIMIT) {
-    fuzzyMatching(query, index, resultSet, append, debug)
+  if (resultSet.size < limit) {
+    fuzzyMatching(query, index, resultSet, append, debug, limit)
   }
 
   // 5. N-gram matches for partial substring matches.
   const ngramStart = performance.now()
-  if (results.length < RESULTS_LIMIT) {
+  if (results.length < limit) {
     const ngramCandidates = buildNgramCandidates(queryNorm, ngrams, resultSet)
     for (const { card } of ngramCandidates) {
-      if (results.length >= RESULTS_LIMIT) {
+      if (results.length >= limit) {
         break
       }
       append(card)
@@ -177,11 +184,12 @@ function fuzzyMatching(
   resultSet: Set<number>,
   append: (card: Searchable) => void,
   debug: SearchDebugInfo,
+  limit: number,
 ) {
   const { words, wordTree, wordTrie } = index
   const queryWords = tokeniseOrdered(query)
 
-  const resultsNeeded = RESULTS_LIMIT - resultSet.size
+  const resultsNeeded = limit - resultSet.size
   let potentialCards = 0
 
   const fuzzyResults = new Map<number, FuzzyCardScores<Searchable>>()
