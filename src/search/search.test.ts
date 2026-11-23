@@ -318,6 +318,49 @@ Deno.test(async function spacing_querySplitsNameWord_mineFieldriller() {
   const results = await getMatches("mine fieldriller")
   assertEquals(results[0].name, "Minefieldriller")
 })
+// Game names often join two words that share letters where they meet.
+Deno.test(async function spacing_querySplitsSharedLetterWord_linkKuriboh() {
+  const results = await getMatches("link kuriboh")
+  assertEquals(results[0].name, "Linkuriboh")
+})
+Deno.test(async function spacing_querySplitsSharedLetterWord_junkKuriboh() {
+  const results = await getMatches("junk kuriboh")
+  assertEquals(results[0].name, "Junkuriboh")
+})
+Deno.test(async function spacing_querySplitsSharedLetterWord_ojamaMagic() {
+  // "ojama" and "magic" share "ma"
+  const results = await getMatches("ojama magic")
+  assertEquals(results[0].name, "Ojamagic")
+})
+Deno.test(async function spacing_querySplitsSharedLetterWord_wattTuna() {
+  // Neither "watt" nor "tuna" is a word on its own in any card name
+  const results = await getMatches("watt tuna")
+  assertEquals(results[0].name, "Wattuna")
+})
+Deno.test(async function compoundWord_wholeWordFirst_kuriboh() {
+  // Given many names containing "kuriboh" as part of a word (e.g. "Linkuriboh"),
+  // when searching for "kuriboh",
+  // then the card named exactly that comes first.
+  const results = await getMatches("kuriboh")
+  assertEquals(results[0].name, "Kuriboh")
+})
+Deno.test(async function compoundWord_findsFamily_kuriboh() {
+  // Given names that contain "kuriboh" as part of a word, such as "Linkuriboh" and "Junkuriboh",
+  // when searching for "kuriboh" with room for more than the default 8 results,
+  // then those names are found too.
+  const resultNames = (await getMatches("kuriboh", 40)).map((card) => card.name)
+  assert(resultNames.includes("Linkuriboh"), "Linkuriboh not found")
+  assert(resultNames.includes("Junkuriboh"), "Junkuriboh not found")
+})
+Deno.test(async function compoundWord_prefersWholeWords_kuriboh() {
+  // Given more than 8 names with "kuriboh" as a whole word, and many more with it as part of a word,
+  // when searching for "kuriboh",
+  // then the results are all names with the whole word, ahead of names like "Linkuriboh".
+  const results = await getMatches("kuriboh")
+  for (const result of results) {
+    assert(/\bkuriboh\b/i.test(result.name), `${result.name} doesn't contain "kuriboh" as a whole word`)
+  }
+})
 Deno.test(async function spacing_queryJoinsNameWords_shadowmist() {
   // The user has joined two words of the card name together without a space
   const results = await getMatches("shadowmist")

@@ -102,6 +102,11 @@ const performanceCases: PerfCases = {
     { query: "minefield driller", expected: "Minefieldriller" },
     { query: "mine field driller", expected: "Minefieldriller" },
     { query: "mine fieldriller", expected: "Minefieldriller" },
+    { query: "link kuriboh", expected: "Linkuriboh" },
+    { query: "junk kuriboh", expected: "Junkuriboh" },
+    { query: "ojama magic", expected: "Ojamagic" },
+    { query: "watt tuna", expected: "Wattuna" },
+    { query: "kuriboh", expected: "Kuriboh" },
     { query: "shadowmist", expected: "Elemental HERO Shadow Mist" },
   ],
 
