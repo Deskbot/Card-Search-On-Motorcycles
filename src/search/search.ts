@@ -231,14 +231,15 @@ function fuzzyMatching(
 
   /**
    * Claims the query positions of a group of joined query words for a card, so that a card is only scored by one group
-   * for each query word. Returns false if the card is already a result or a group already claimed any of the positions.
+   * for each query word. Returns false if the card is already a result, a group already claimed any of the positions,
+   * or the card's single-word matches for those positions already score at least as well as the group would.
    *
-   * Positions that single words already matched for the card don't block the group: the single-word stages often
-   * find a weaker reading of the same word first, e.g. "minefield" as a prefix of "minefieldriller", and the card
-   * keeps both scores. Groups only run when no card matched every query word on its own, so this extra credit only
-   * goes to cards that explain the query better than any single-word match did.
+   * The single-word stages often find a weaker reading of the same words first, e.g. "minefield" as a prefix of
+   * "minefieldriller". When the group scores better, it replaces those single-word scores rather than adding to them,
+   * so a card is never credited twice for the same query word. (A card such as Minefield Eruption, whose "minefield"
+   * is split into "mine" + "field", must not gain from both the split words and the group "minefield".)
    */
-  function claimGroup(card: Searchable, first: number, size: number): boolean {
+  function claimGroup(card: Searchable, first: number, size: number, groupParts: ScoreParts): boolean {
     if (resultSet.has(card.id)) {
       return false
     }
@@ -247,6 +248,27 @@ function fuzzyMatching(
         return false
       }
     }
+
+    // Only take over from single-word matches that the group beats, and remove what they added.
+    const scores = fuzzyResults.get(card.id)
+    if (scores !== undefined) {
+      const replaced = emptyScoreParts()
+      for (let position = first; position < first + size; position++) {
+        const parts = scores.singleWordParts[position]
+        replaced.overlap += parts.overlap
+        replaced.prefix += parts.prefix
+        replaced.bk += parts.bk
+      }
+      if (compareScoreParts(groupParts, replaced) <= 0) {
+        return false
+      }
+      addToTotals(scores, replaced, -1)
+      for (let position = first; position < first + size; position++) {
+        scores.singleWordParts[position] = emptyScoreParts()
+        scores.inputToPossibleSpans[position] = []
+      }
+    }
+
     for (let position = first; position < first + size; position++) {
       queryWordToCardsMatchedByGroup[position].add(card.id)
     }
@@ -277,7 +299,7 @@ function fuzzyMatching(
 
       const scores = getOrCreateFuzzyScores(card)
       recordWordMatch(scores, queryWordIndex, queryWord)
-      scores.overlapTotal += 1
+      addSingleWordScore(scores, queryWordIndex, { overlap: 1, prefix: 0, bk: 0 })
     }
   }
   debug.overlapsTime += performance.now() - overlapsStart
@@ -317,7 +339,7 @@ function fuzzyMatching(
 
         const scores = getOrCreateFuzzyScores(card)
         recordWordMatch(scores, queryWordIndex, word)
-        scores.prefixQuality += queryWord.length
+        addSingleWordScore(scores, queryWordIndex, { overlap: 0, prefix: queryWord.length, bk: 0 })
       }
     }
   }
@@ -353,7 +375,7 @@ function fuzzyMatching(
 
         const scores = getOrCreateFuzzyScores(card)
         recordWordMatch(scores, queryWordIndex, word)
-        scores.bkQuality += bkQuality(queryWord, word, distance)
+        addSingleWordScore(scores, queryWordIndex, { overlap: 0, prefix: 0, bk: bkQuality(queryWord, word, distance) })
       }
     }
   }
@@ -377,22 +399,23 @@ function fuzzyMatching(
         const lastWord = queryWords[first + groupSize - 1]
 
         // Exact matches on the joined words.
+        const exactParts = { overlap: groupSize, prefix: 0, bk: 0 }
         for (const card of words.get(joined) ?? []) {
-          if (claimGroup(card, first, groupSize)) {
+          if (claimGroup(card, first, groupSize, exactParts)) {
             const scores = getOrCreateFuzzyScores(card)
             recordGroupMatch(scores, first, groupSize, joined)
-            scores.overlapTotal += groupSize
+            addToTotals(scores, exactParts)
           }
         }
 
         // Prefix matches, e.g. "doom cal" for "doomcaliber".
+        const prefixParts = { overlap: groupSize - 1, prefix: lastWord.length, bk: 0 }
         for (const word of searchTrie(wordTrie, joined)) {
           for (const card of words.get(word) ?? []) {
-            if (claimGroup(card, first, groupSize)) {
+            if (claimGroup(card, first, groupSize, prefixParts)) {
               const scores = getOrCreateFuzzyScores(card)
               recordGroupMatch(scores, first, groupSize, word)
-              scores.overlapTotal += groupSize - 1
-              scores.prefixQuality += lastWord.length
+              addToTotals(scores, prefixParts)
             }
           }
         }
@@ -413,12 +436,12 @@ function fuzzyMatching(
         }
 
         for (const { word, distance } of searchBKTree(wordTree, joined, maxDistance)) {
+          const fuzzyParts = { overlap: groupSize - 1, prefix: 0, bk: bkQuality(joined, word, distance) }
           for (const card of words.get(word) ?? []) {
-            if (claimGroup(card, first, groupSize)) {
+            if (claimGroup(card, first, groupSize, fuzzyParts)) {
               const scores = getOrCreateFuzzyScores(card)
               recordGroupMatch(scores, first, groupSize, word)
-              scores.overlapTotal += groupSize - 1
-              scores.bkQuality += bkQuality(joined, word, distance)
+              addToTotals(scores, fuzzyParts)
             }
           }
         }
@@ -619,6 +642,53 @@ type FuzzyCardScores<S extends Searchable> = {
    * Record of index of input word to a list of possible spans that it matches.
    */
   inputToPossibleSpans: WordSpan[][]
+
+  /**
+   * For each query word, what single-word matches added to the totals above.
+   * Kept so that a group of joined query words can replace them when it explains those words better.
+   */
+  singleWordParts: ScoreParts[]
+}
+
+/**
+ * What a match adds to a card's scores, in the order the sort compares them.
+ */
+type ScoreParts = {
+  overlap: number
+  prefix: number
+  bk: number
+}
+
+function emptyScoreParts(): ScoreParts {
+  return { overlap: 0, prefix: 0, bk: 0 }
+}
+
+/**
+ * Compares two sets of score parts in the order the sort uses: overlap, then prefix, then BK-tree quality.
+ * @returns A positive number if a is better, negative if b is better, or 0 if they are equal.
+ */
+function compareScoreParts(a: ScoreParts, b: ScoreParts): number {
+  return a.overlap - b.overlap || a.prefix - b.prefix || a.bk - b.bk
+}
+
+/**
+ * Adds score parts to a card's totals. Pass a negative sign to take them away again.
+ */
+function addToTotals(scores: FuzzyCardScores<Searchable>, parts: ScoreParts, sign: 1 | -1 = 1) {
+  scores.overlapTotal += sign * parts.overlap
+  scores.prefixQuality += sign * parts.prefix
+  scores.bkQuality += sign * parts.bk
+}
+
+/**
+ * Records a single query word's match for a card, in its totals and against the query word's position.
+ */
+function addSingleWordScore(scores: FuzzyCardScores<Searchable>, position: number, parts: ScoreParts) {
+  addToTotals(scores, parts)
+  const recorded = scores.singleWordParts[position]
+  recorded.overlap += parts.overlap
+  recorded.prefix += parts.prefix
+  recorded.bk += parts.bk
 }
 
 function createFuzzyCardScores(
@@ -632,6 +702,7 @@ function createFuzzyCardScores(
     prefixQuality: 0,
     bkQuality: 0,
     inputToPossibleSpans: Array.from({ length: queryWordCount }, () => []),
+    singleWordParts: Array.from({ length: queryWordCount }, emptyScoreParts),
   }
 }
 
