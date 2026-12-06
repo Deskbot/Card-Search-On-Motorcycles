@@ -16,11 +16,34 @@ export type WordSpans = {
   [word: string]: WordSpan[]
 }
 
+/**
+ * Two rows of working space shared by every edit distance calculation.
+ * The calculations run very often (once per BK-tree node visited), so allocating new rows each time creates a lot of
+ * short-lived garbage, and the resulting garbage collection pauses make search times uneven.
+ * Sharing is safe because the calculations are synchronous and never call each other.
+ */
+let sharedRowA = new Int32Array(64)
+let sharedRowB = new Int32Array(64)
+
+/**
+ * Makes sure the shared rows can hold a row for a string of the given length.
+ * @param length The length of the string the rows are indexed by
+ */
+function ensureRowCapacity(length: number) {
+  const required = length + 1
+  if (sharedRowA.length < required) {
+    const size = Math.max(required, sharedRowA.length * 2)
+    sharedRowA = new Int32Array(size)
+    sharedRowB = new Int32Array(size)
+  }
+}
+
 export function levenshtein(a: string, b: string): number {
   const aLength = a.length
   const bLength = b.length
-  let previous = new Array<number>(bLength + 1)
-  let current = new Array<number>(bLength + 1)
+  ensureRowCapacity(bLength)
+  let previous = sharedRowA
+  let current = sharedRowB
 
   for (let j = 0; j <= bLength; j++) {
     previous[j] = j
@@ -61,8 +84,9 @@ export function boundedLevenshtein(a: string, b: string, maxDistance: number): n
     return overMaxDistance
   }
 
-  let previous = new Array<number>(bLength + 1)
-  let current = new Array<number>(bLength + 1)
+  ensureRowCapacity(bLength)
+  let previous = sharedRowA
+  let current = sharedRowB
 
   for (let j = 0; j <= bLength; j++) {
     previous[j] = j
