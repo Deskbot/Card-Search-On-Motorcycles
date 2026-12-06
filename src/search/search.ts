@@ -221,20 +221,34 @@ function fuzzyMatching(
   )
 
   /**
-   * Claims the query positions of a group of joined query words for a card, so that a card is only scored once for
-   * each query word. Returns false if the card is already a result or any of the positions are already claimed.
+   * For each query word, the cards a group has already matched it for.
+   * Kept apart from queryWordToCardsMatched because a group may match a card that single words already matched.
+   */
+  const queryWordToCardsMatchedByGroup: Set<number>[] = Array.from(
+    { length: queryWords.length },
+    () => new Set(),
+  )
+
+  /**
+   * Claims the query positions of a group of joined query words for a card, so that a card is only scored by one group
+   * for each query word. Returns false if the card is already a result or a group already claimed any of the positions.
+   *
+   * Positions that single words already matched for the card don't block the group: the single-word stages often
+   * find a weaker reading of the same word first, e.g. "minefield" as a prefix of "minefieldriller", and the card
+   * keeps both scores. Groups only run when no card matched every query word on its own, so this extra credit only
+   * goes to cards that explain the query better than any single-word match did.
    */
   function claimGroup(card: Searchable, first: number, size: number): boolean {
     if (resultSet.has(card.id)) {
       return false
     }
     for (let position = first; position < first + size; position++) {
-      if (queryWordToCardsMatched[position].has(card.id)) {
+      if (queryWordToCardsMatchedByGroup[position].has(card.id)) {
         return false
       }
     }
     for (let position = first; position < first + size; position++) {
-      queryWordToCardsMatched[position].add(card.id)
+      queryWordToCardsMatchedByGroup[position].add(card.id)
     }
     if (!fuzzyResults.has(card.id)) {
       potentialCards += 1
