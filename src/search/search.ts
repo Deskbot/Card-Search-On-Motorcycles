@@ -281,6 +281,13 @@ function fuzzyMatching(
       // single word: one edit per 5 letters. e.g. "doomcalibre" may be 2 edits away, but "daradv" may not match "parade".
       const shortestWordLength = Math.min(...queryWords.slice(first, first + groupSize).map((word) => word.length))
       const maxDistance = Math.min(MAX_BK_DISTANCE, Math.floor(joined.length / 5), shortestWordLength - 1)
+
+      // A distance of 0 only finds the joined words themselves, which the exact match above already found,
+      // so skip the BK-tree search. This happens for short joins and groups containing a one-letter word.
+      if (maxDistance === 0) {
+        continue
+      }
+
       for (const { word, distance } of searchBKTree(wordTree, joined, maxDistance)) {
         for (const card of words.get(word) ?? []) {
           if (claimGroup(card, first, groupSize)) {
