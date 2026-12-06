@@ -368,7 +368,9 @@ function fuzzyMatching(
   // A group match is scored as if its words had matched separately: every word but the last matches exactly,
   // and the last word matches exactly, as a prefix, or fuzzily.
   const joinStart = performance.now()
-  if (queryWords.length >= 2 && !someCandidateMatchesEveryWord(fuzzyResults.values())) {
+  const wordsAlreadyAnswered = someResultHasEveryWord(resultSet, index, queryWords)
+    || someCandidateMatchesEveryWord(fuzzyResults.values())
+  if (queryWords.length >= 2 && !wordsAlreadyAnswered) {
     for (let groupSize = queryWords.length; groupSize >= 2; groupSize--) {
       for (let first = 0; first + groupSize <= queryWords.length; first++) {
         const joined = queryWords.slice(first, first + groupSize).join("")
@@ -441,6 +443,23 @@ function fuzzyMatching(
  * Whether any candidate has a match (exact, prefix or fuzzy) for every query word.
  * When one does, the query words have been answered on their own, so joining them into groups isn't needed.
  */
+/**
+ * Whether any card already in the results (e.g. from an exact name match) contains every query word as a word.
+ * Fuzzy matching skips cards that are already results, so they aren't among its candidates.
+ */
+function someResultHasEveryWord(resultSet: Set<number>, index: Index, queryWords: string[]): boolean {
+  for (const id of resultSet) {
+    const card = index.cards.get(id)
+    if (card === undefined) {
+      throw new Error(`Result card with id ${id} is missing from the index`)
+    }
+    if (queryWords.every((word) => word in card.wordSpans)) {
+      return true
+    }
+  }
+  return false
+}
+
 function someCandidateMatchesEveryWord(candidates: Iterable<FuzzyCardScores<Searchable>>): boolean {
   for (const scores of candidates) {
     if (scores.inputToPossibleSpans.every((spans) => spans.length > 0)) {
