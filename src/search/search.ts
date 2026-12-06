@@ -242,66 +242,6 @@ function fuzzyMatching(
     return true
   }
 
-  // 3.0 Groups of adjacent query words joined together, longest group first.
-  // Users may put a space inside a single word of a card name, e.g. "doom caliber" for "Doomcaliber Knight".
-  // Groups are matched before single words so that their cards are found before single words fill the candidates.
-  // A group match is scored as if its words had matched separately: every word but the last matches exactly,
-  // and the last word matches exactly, as a prefix, or fuzzily.
-  const joinStart = performance.now()
-  for (let groupSize = queryWords.length; groupSize >= 2; groupSize--) {
-    for (let first = 0; first + groupSize <= queryWords.length; first++) {
-      const joined = queryWords.slice(first, first + groupSize).join("")
-      const lastWord = queryWords[first + groupSize - 1]
-
-      // Exact matches on the joined words.
-      for (const card of words.get(joined) ?? []) {
-        if (claimGroup(card, first, groupSize)) {
-          const scores = getOrCreateFuzzyScores(card)
-          recordGroupMatch(scores, first, groupSize, joined)
-          scores.overlapTotal += groupSize
-        }
-      }
-
-      // Prefix matches, e.g. "doom cal" for "doomcaliber".
-      for (const word of searchTrie(wordTrie, joined)) {
-        for (const card of words.get(word) ?? []) {
-          if (claimGroup(card, first, groupSize)) {
-            const scores = getOrCreateFuzzyScores(card)
-            recordGroupMatch(scores, first, groupSize, word)
-            scores.overlapTotal += groupSize - 1
-            scores.prefixQuality += lastWord.length
-          }
-        }
-      }
-
-      // Fuzzy matches, e.g. "doom calibre" for "doomcaliber".
-      // The distance must be less than the length of every word in the group. Otherwise a single word would match by
-      // dropping the others, e.g. "d prison" would match "prison" and stop "d" being scored as a prefix.
-      // A group fuzzy match also earns overlap credit like an exact word, so it is held to a stricter distance than a
-      // single word: one edit per 5 letters. e.g. "doomcalibre" may be 2 edits away, but "daradv" may not match "parade".
-      const shortestWordLength = Math.min(...queryWords.slice(first, first + groupSize).map((word) => word.length))
-      const maxDistance = Math.min(MAX_BK_DISTANCE, Math.floor(joined.length / 5), shortestWordLength - 1)
-
-      // A distance of 0 only finds the joined words themselves, which the exact match above already found,
-      // so skip the BK-tree search. This happens for short joins and groups containing a one-letter word.
-      if (maxDistance === 0) {
-        continue
-      }
-
-      for (const { word, distance } of searchBKTree(wordTree, joined, maxDistance)) {
-        for (const card of words.get(word) ?? []) {
-          if (claimGroup(card, first, groupSize)) {
-            const scores = getOrCreateFuzzyScores(card)
-            recordGroupMatch(scores, first, groupSize, word)
-            scores.overlapTotal += groupSize - 1
-            scores.bkQuality += bkQuality(joined, word, distance)
-          }
-        }
-      }
-    }
-  }
-  debug.joinTime = performance.now() - joinStart
-
   // 3.1 Cards with exact overlapping words. Use the cached word map to reduce candidates.
   const overlapsStart = performance.now()
   for (let queryWordIndex = 0; queryWordIndex < queryWords.length; queryWordIndex++) {
@@ -351,11 +291,13 @@ function fuzzyMatching(
         if (cardsFromQueryWord.has(card.id)) {
           continue
         }
-        cardsFromQueryWord.add(card.id)
 
+        // Only mark the card as matched for this query word once it is scored. A card skipped here can still be
+        // found by the group stage, e.g. Doomcaliber Knight skipped for "doom" once enough cards have "doom".
         if (noNewCards && !fuzzyResults.has(card.id)) {
           continue
         }
+        cardsFromQueryWord.add(card.id)
 
         potentialCards += 1
 
@@ -386,11 +328,12 @@ function fuzzyMatching(
         if (cardsFromQueryWord.has(card.id)) {
           continue
         }
-        cardsFromQueryWord.add(card.id)
 
+        // As above, only mark the card as matched once it is scored.
         if (noNewCards && !fuzzyResults.has(card.id)) {
           continue
         }
+        cardsFromQueryWord.add(card.id)
 
         potentialCards += 1
 
@@ -402,6 +345,72 @@ function fuzzyMatching(
   }
   debug.bkTreeTime = performance.now() - bkTreeStart
 
+  // 3.4 Groups of adjacent query words joined together, longest group first.
+  // Users may put a space inside a single word of a card name, e.g. "doom caliber" for "Doomcaliber Knight".
+  // This is only needed when the words on their own don't find a card matching every query word: for "doom caliber"
+  // many cards have "doom", but none has both words. Queries the single words already answer skip this stage.
+  // Groups may add new cards even once there are enough candidates, as the card they find (Doomcaliber Knight) may not
+  // be a candidate yet.
+  // A group match is scored as if its words had matched separately: every word but the last matches exactly,
+  // and the last word matches exactly, as a prefix, or fuzzily.
+  const joinStart = performance.now()
+  if (queryWords.length >= 2 && !someCandidateMatchesEveryWord(fuzzyResults.values())) {
+    for (let groupSize = queryWords.length; groupSize >= 2; groupSize--) {
+      for (let first = 0; first + groupSize <= queryWords.length; first++) {
+        const joined = queryWords.slice(first, first + groupSize).join("")
+        const lastWord = queryWords[first + groupSize - 1]
+
+        // Exact matches on the joined words.
+        for (const card of words.get(joined) ?? []) {
+          if (claimGroup(card, first, groupSize)) {
+            const scores = getOrCreateFuzzyScores(card)
+            recordGroupMatch(scores, first, groupSize, joined)
+            scores.overlapTotal += groupSize
+          }
+        }
+
+        // Prefix matches, e.g. "doom cal" for "doomcaliber".
+        for (const word of searchTrie(wordTrie, joined)) {
+          for (const card of words.get(word) ?? []) {
+            if (claimGroup(card, first, groupSize)) {
+              const scores = getOrCreateFuzzyScores(card)
+              recordGroupMatch(scores, first, groupSize, word)
+              scores.overlapTotal += groupSize - 1
+              scores.prefixQuality += lastWord.length
+            }
+          }
+        }
+
+        // Fuzzy matches, e.g. "doom calibre" for "doomcaliber".
+        // The distance must be less than the length of every word in the group. Otherwise a single word would match
+        // by dropping the others, e.g. "d prison" would match "prison" and stop "d" being scored as a prefix.
+        // A group fuzzy match also earns overlap credit like an exact word, so it is held to a stricter distance than
+        // a single word: one edit per 5 letters. e.g. "doomcalibre" may be 2 edits away, but "daradv" may not match
+        // "parade".
+        const shortestWordLength = Math.min(...queryWords.slice(first, first + groupSize).map((word) => word.length))
+        const maxDistance = Math.min(MAX_BK_DISTANCE, Math.floor(joined.length / 5), shortestWordLength - 1)
+
+        // A distance of 0 only finds the joined words themselves, which the exact match above already found,
+        // so skip the BK-tree search. This happens for short joins and groups containing a one-letter word.
+        if (maxDistance === 0) {
+          continue
+        }
+
+        for (const { word, distance } of searchBKTree(wordTree, joined, maxDistance)) {
+          for (const card of words.get(word) ?? []) {
+            if (claimGroup(card, first, groupSize)) {
+              const scores = getOrCreateFuzzyScores(card)
+              recordGroupMatch(scores, first, groupSize, word)
+              scores.overlapTotal += groupSize - 1
+              scores.bkQuality += bkQuality(joined, word, distance)
+            }
+          }
+        }
+      }
+    }
+  }
+  debug.joinTime = performance.now() - joinStart
+
   // Sort fuzzy results, and add the best ones to the results.
   const fuzzySortStart = performance.now()
   const sortedFuzzyResults = fuzzySort([...fuzzyResults.values()], queryWords, debug)
@@ -412,6 +421,19 @@ function fuzzyMatching(
   for (let i = 0; i < sortedFuzzyResults.length; i++) {
     append(sortedFuzzyResults[i].card)
   }
+}
+
+/**
+ * Whether any candidate has a match (exact, prefix or fuzzy) for every query word.
+ * When one does, the query words have been answered on their own, so joining them into groups isn't needed.
+ */
+function someCandidateMatchesEveryWord(candidates: Iterable<FuzzyCardScores<Searchable>>): boolean {
+  for (const scores of candidates) {
+    if (scores.inputToPossibleSpans.every((spans) => spans.length > 0)) {
+      return true
+    }
+  }
+  return false
 }
 
 function bkQuality(queryWord: string, foundWord: string, distance: number) {
