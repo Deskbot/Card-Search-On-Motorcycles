@@ -4,16 +4,20 @@
  * Usage: deno task splits > splits.tsv
  */
 
-import { defaultFetchCards, loadCardData } from "../src/cache/cache.ts"
-import { findCompoundSplits, singleWordVocabulary } from "../src/search/compoundWords.ts"
+import { defaultFetchArchetypes, defaultFetchCards, loadArchetypes, loadCardData } from "../src/cache/cache.ts"
+import { buildKnownWords, findCompoundSplits } from "../src/search/compoundWords.ts"
 import { newSearchable, Searchable } from "../src/search/types.ts"
-import { CLI_CACHE_FILE } from "../src/testing-config.ts"
+import { CLI_ARCHETYPE_CACHE_FILE, CLI_CACHE_FILE } from "../src/testing-config.ts"
 
 const cachedCards = await loadCardData<Searchable>({ cacheFile: CLI_CACHE_FILE, fetchCards: defaultFetchCards })
 
 // Rebuild from names so the word spans match the current tokenisation, as the index does.
 const cards = cachedCards.map((card) => newSearchable(card.id, card.name))
-const vocabulary = singleWordVocabulary(cards)
+const archetypes = await loadArchetypes({
+  archetypeCacheFile: CLI_ARCHETYPE_CACHE_FILE,
+  fetchArchetypes: defaultFetchArchetypes,
+})
+const knownWords = buildKnownWords(cards, archetypes)
 
 // Group card names by single word, so each word is only split once.
 const namesByWord = new Map<string, string[]>()
@@ -31,7 +35,7 @@ const rows: string[] = []
 const splitsByOverlap = new Map<number, number>()
 
 for (const word of [...namesByWord.keys()].sort()) {
-  for (const { left, right, overlap } of findCompoundSplits(word, vocabulary)) {
+  for (const { left, right, overlap } of findCompoundSplits(word, knownWords)) {
     const shared = overlap === 0 ? "" : left.slice(-overlap)
     rows.push([word, `${left} + ${right}`, shared, namesByWord.get(word)!.join("; ")].join("\t"))
     splitsByOverlap.set(overlap, (splitsByOverlap.get(overlap) ?? 0) + 1)

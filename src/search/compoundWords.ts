@@ -1,4 +1,5 @@
-import { WordSpan } from "./text.ts"
+import { englishDictionary } from "./dictionary.ts"
+import { tokenise, WordSpan } from "./text.ts"
 import { Searchable } from "./types.ts"
 
 /** Shortest part a compound word may be split into, so that words like "a" and "of" don't cause spurious splits. */
@@ -31,14 +32,34 @@ export type CompoundSplit = {
 }
 
 /**
+ * Shortest part allowed when the part is only known from the English dictionary.
+ * The dictionary has many short words (e.g. "ion", "ant", "her") that would otherwise split game words spuriously.
+ */
+const MIN_DICTIONARY_PART_LENGTH = 4
+
+/**
  * Words that appear as a single word (or a single hyphenated part) in any card name,
  * with the number of card names each appears in.
  */
 export type Vocabulary = Map<string, number>
 
 /**
+ * The words a compound word may be split into.
+ */
+export type KnownWords = {
+  /** Words in card names, with how many card names each appears in. */
+  cardWords: Vocabulary
+  /** Words from archetype names, e.g. "watt", which never appears on its own in a card name. */
+  archetypeWords: Set<string>
+  /**
+   * Common English words, e.g. "tuna". Words that are themselves in the dictionary are never split,
+   * so ordinary words such as "farm" ("far" + "arm") or "password" ("pass" + "sword") stay whole.
+   */
+  dictionary: Set<string>
+}
+
+/**
  * Collects the words that appear as a single word (or a single hyphenated part) in any card name.
- * These are the words a compound word may be split into.
  */
 export function singleWordVocabulary(cards: Iterable<Searchable>): Vocabulary {
   const vocabulary: Vocabulary = new Map()
@@ -53,18 +74,36 @@ export function singleWordVocabulary(cards: Iterable<Searchable>): Vocabulary {
 }
 
 /**
- * Finds every way to read a word as two words from the vocabulary.
+ * Whether a part of a compound word is a known word, and long enough for where it is known from.
+ */
+function isKnownPart(part: string, knownWords: KnownWords, minLength: number): boolean {
+  if (part.length < minLength) {
+    return false
+  }
+  if (knownWords.cardWords.has(part) || knownWords.archetypeWords.has(part)) {
+    return true
+  }
+  return part.length >= MIN_DICTIONARY_PART_LENGTH && knownWords.dictionary.has(part)
+}
+
+/**
+ * Finds every way to read a word as two known words.
  * The parts may share a few letters where they meet, as game names often do, e.g. "link" + "kuriboh" = "linkuriboh".
- * A word that is only partly made of known words (e.g. "simoon", where "sim" is not a word) has no splits.
+ * A word that is only partly made of known words (e.g. "simoon", where "sim" is not a word) has no splits,
+ * and neither does a word that is itself an English dictionary word.
  * Shared letters are only allowed for rare words with longer parts, as they otherwise find many spurious splits.
  */
-export function findCompoundSplits(word: string, vocabulary: Vocabulary): CompoundSplit[] {
+export function findCompoundSplits(word: string, knownWords: KnownWords): CompoundSplit[] {
+  if (knownWords.dictionary.has(word)) {
+    return []
+  }
+
   const splits: CompoundSplit[] = []
-  const overlapAllowed = (vocabulary.get(word) ?? 0) <= MAX_OVERLAPPING_WORD_CARD_COUNT
+  const overlapAllowed = (knownWords.cardWords.get(word) ?? 0) <= MAX_OVERLAPPING_WORD_CARD_COUNT
 
   for (let leftEnd = MIN_SPLIT_PART_LENGTH; leftEnd < word.length; leftEnd++) {
     const left = word.slice(0, leftEnd)
-    if (!vocabulary.has(left)) {
+    if (!isKnownPart(left, knownWords, MIN_SPLIT_PART_LENGTH)) {
       continue
     }
 
@@ -73,23 +112,26 @@ export function findCompoundSplits(word: string, vocabulary: Vocabulary): Compou
     for (let overlap = 0; overlap <= maxOverlap; overlap++) {
       const right = word.slice(leftEnd - overlap)
       const minRightLength = overlap === 0 ? MIN_SPLIT_PART_LENGTH : MIN_OVERLAPPING_PART_LENGTH
-      if (right.length >= minRightLength && vocabulary.has(right)) {
+      if (isKnownPart(right, knownWords, minRightLength)) {
         splits.push({ left, right, overlap })
       }
     }
   }
 
-  return splits
+  // Splits that share letters are only a fallback for words with no clean split. Otherwise a plural "s" shared between
+  // the parts produces junk alongside the clean split, e.g. "lakes" + "side" next to "lake" + "side".
+  const cleanSplits = splits.filter((split) => split.overlap === 0)
+  return cleanSplits.length > 0 ? cleanSplits : splits
 }
 
 /**
  * Treats compound words such as "doomcaliber" as if they were hyphenated ("doom-caliber"),
- * when both parts are words found elsewhere in card names. @see findCompoundSplits
+ * when both parts are known words. @see findCompoundSplits
  * This lets a query that separates the parts ("doom caliber") match each part as a whole word.
  * Only the word spans change: initials and word count stay as they are, so "dk" still finds "Doomcaliber Knight".
  * @returns The number of splits added
  */
-export function addCompoundWordSplits(card: Searchable, vocabulary: Vocabulary): number {
+export function addCompoundWordSplits(card: Searchable, knownWords: KnownWords): number {
   const additions: WordSpan[] = []
 
   for (const [word, spans] of Object.entries(card.wordSpans)) {
@@ -98,7 +140,7 @@ export function addCompoundWordSplits(card: Searchable, vocabulary: Vocabulary):
         continue
       }
 
-      for (const { left, right } of findCompoundSplits(word, vocabulary)) {
+      for (const { left, right } of findCompoundSplits(word, knownWords)) {
         // Both parts sit within the one word position, so split it in half.
         // This keeps the parts in order for ordered match scoring, without shifting the positions of later words.
         const middle = span.start + 0.5
@@ -115,4 +157,24 @@ export function addCompoundWordSplits(card: Searchable, vocabulary: Vocabulary):
 
   // Each split adds two parts.
   return additions.length / 2
+}
+
+/**
+ * Gathers the words compound words may be split into: words in card names, words in archetype names,
+ * and the English dictionary.
+ * @param archetypes Archetype names, e.g. "Watt" or "Elemental HERO". Each is split into words as card names are.
+ */
+export function buildKnownWords(cards: Iterable<Searchable>, archetypes: Iterable<string>): KnownWords {
+  const archetypeWords = new Set<string>()
+  for (const archetype of archetypes) {
+    for (const word of tokenise(archetype)) {
+      archetypeWords.add(word)
+    }
+  }
+
+  return {
+    cardWords: singleWordVocabulary(cards),
+    archetypeWords,
+    dictionary: englishDictionary(),
+  }
 }

@@ -1,6 +1,6 @@
 import { assert, assertEquals, assertNotEquals } from "@std/assert"
-import { defaultFetchCards, loadCardIndex } from "../cache/cache.ts"
-import { CACHE_MAX_AGE, CLI_CACHE_FILE } from "../testing-config.ts"
+import { defaultFetchArchetypes, defaultFetchCards, loadCardIndex } from "../cache/cache.ts"
+import { CACHE_MAX_AGE, CLI_ARCHETYPE_CACHE_FILE, CLI_CACHE_FILE } from "../testing-config.ts"
 import { Index } from "./indexing.ts"
 import { debugInfoToString, findMatchesWithDebug } from "./search.ts"
 import { Searchable } from "./types.ts"
@@ -20,6 +20,8 @@ function loadTestIndex(): Promise<Index> {
     maxAgeMs: CACHE_MAX_AGE,
     cardDataCacheFile: CLI_CACHE_FILE,
     fetchCards: defaultFetchCards,
+    archetypeCacheFile: CLI_ARCHETYPE_CACHE_FILE,
+    fetchArchetypes: defaultFetchArchetypes,
   })
 
   return testIndex

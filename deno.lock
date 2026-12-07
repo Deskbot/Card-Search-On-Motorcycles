@@ -13,7 +13,8 @@
     "jsr:@std/path@^1.1.1": "1.1.2",
     "jsr:@ts-morph/bootstrap@0.27": "0.27.0",
     "jsr:@ts-morph/common@0.27": "0.27.0",
-    "npm:runtypes@^7.0.4": "7.0.4"
+    "npm:runtypes@^7.0.4": "7.0.4",
+    "npm:wordlist-english@^1.2.1": "1.2.1"
   },
   "jsr": {
     "@david/code-block-writer@13.0.3": {
@@ -71,13 +72,17 @@
   "npm": {
     "runtypes@7.0.4": {
       "integrity": "sha512-fWEOLUpOlbl7zhmjDrPymCFWZIA+b+EeOFQlAbbQRYQvqcI0ys7Y/O5A09Z5IIvTf3x/DrgTN6396aXLfDRxUA=="
+    },
+    "wordlist-english@1.2.1": {
+      "integrity": "sha512-vaiQQiu95UeON0WZFtiTrWfZmIiUd2rhrhMCBeEzwq3oTVzHCX8naGCqv/smSspE9kH2sN+E8lZyV0JZjqSzGw=="
     }
   },
   "workspace": {
     "dependencies": [
       "jsr:@deno/dnt@~0.42.3",
       "jsr:@std/assert@^1.0.19",
-      "npm:runtypes@^7.0.4"
+      "npm:runtypes@^7.0.4",
+      "npm:wordlist-english@^1.2.1"
     ]
   }
 }

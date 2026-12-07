@@ -4,7 +4,7 @@ import { BKTree, buildBKTree, deserializeBKTree, SerializableBKTree, serializeBK
 import { generateNgrams } from "./ngrams.ts"
 import { NGRAM_SIZE } from "./search-config.ts"
 import { buildTrie, Trie } from "./trie.ts"
-import { addCompoundWordSplits, singleWordVocabulary } from "./compoundWords.ts"
+import { addCompoundWordSplits, buildKnownWords } from "./compoundWords.ts"
 import { Searchable } from "./types.ts"
 
 export type IndexFile = {
@@ -27,7 +27,11 @@ export type Index = {
   wordTrie: Trie
 }
 
-export function buildCardIndex(cardsData: Iterable<Searchable>): Index {
+/**
+ * Builds the search index for the given cards.
+ * @param archetypes Archetype names (e.g. "Watt"). Their words help split compound card words such as "Wattuna".
+ */
+export function buildCardIndex(cardsData: Iterable<Searchable>, archetypes: Iterable<string> = []): Index {
   const exact = new Map<string, Searchable[]>()
   const initials = new Map<string, Searchable[]>()
   const words = new Map<string, Searchable[]>()
@@ -37,10 +41,10 @@ export function buildCardIndex(cardsData: Iterable<Searchable>): Index {
 
   // Compound words can only be split once we know the vocabulary of every card name.
   const cardList = [...cardsData]
-  const vocabulary = singleWordVocabulary(cardList)
+  const knownWords = buildKnownWords(cardList, archetypes)
   let splitCount = 0
   for (const card of cardList) {
-    splitCount += addCompoundWordSplits(card, vocabulary)
+    splitCount += addCompoundWordSplits(card, knownWords)
   }
   console.debug(`[Compound words] ${splitCount} splits added`)
 

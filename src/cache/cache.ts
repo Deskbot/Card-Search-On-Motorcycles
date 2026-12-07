@@ -30,17 +30,70 @@ export type LoadCardIndexOptions =
     cardDataCacheFile?: string
     indexCacheFile?: string
     indexGzipCacheFile?: string
+
+    /** Archetype names to use when splitting compound words. Takes precedence over fetching them. */
+    archetypes?: string[]
+    /** Fetches archetype names when they aren't given or cached. Without it, no archetypes are used. */
+    fetchArchetypes?: () => Promise<string[]>
+    /**
+     * Where to cache archetype names. They are only needed to build the index,
+     * so they are kept apart from the card data, which is also served to the browser.
+     */
+    archetypeCacheFile?: string
   }
 
 function defaultLoadCardIndexOptions(): LoadCardIndexOptions {
   return {
     fetchCards: defaultFetchCards,
+    fetchArchetypes: defaultFetchArchetypes,
   }
 }
 
 export async function defaultFetchCards(): Promise<Searchable[]> {
   const data = await fetchYgoProCards()
   return data.cards.map(card => newSearchable(card.id, card.name))
+}
+
+/**
+ * Fetches the distinct archetype names of all cards, sorted.
+ */
+export async function defaultFetchArchetypes(): Promise<string[]> {
+  const data = await fetchYgoProCards()
+  const archetypes = new Set<string>()
+  for (const card of data.cards) {
+    if (card.archetype !== undefined) {
+      archetypes.add(card.archetype)
+    }
+  }
+  return [...archetypes].sort()
+}
+
+/**
+ * Gets archetype names for building the index: given, cached, or fetched (and then cached), in that order.
+ */
+export async function loadArchetypes(options: LoadCardIndexOptions): Promise<string[]> {
+  if (options.archetypes !== undefined) {
+    return options.archetypes
+  }
+  if (options.fetchArchetypes === undefined) {
+    return []
+  }
+
+  if (options.archetypeCacheFile !== undefined) {
+    const cache = await readCache<unknown>(options.archetypeCacheFile, options)
+    if (cache !== undefined) {
+      if (!cache.cards.every((archetype) => typeof archetype === "string")) {
+        throw new Error(`Archetype cache ${options.archetypeCacheFile} contains values that aren't names`)
+      }
+      return cache.cards as string[]
+    }
+  }
+
+  const archetypes = await options.fetchArchetypes()
+  if (options.archetypeCacheFile !== undefined) {
+    await writeCache(options.archetypeCacheFile, { fetchedAt: new Date().toISOString(), cards: archetypes })
+  }
+  return archetypes
 }
 
 export async function loadCardData<T>(options: LoadCardDataOptions<T>): Promise<T[]> {
@@ -70,7 +123,8 @@ export async function loadCardIndex(options: LoadCardIndexOptions = defaultLoadC
   }
 
   const cards = options.cards ?? await loadCardsForIndex(options)
-  const index = buildCardIndex(cards)
+  const archetypes = await loadArchetypes(options)
+  const index = buildCardIndex(cards, archetypes)
 
   if (options.indexCacheFile !== undefined) {
     const indexFile = serializeIndex(index)

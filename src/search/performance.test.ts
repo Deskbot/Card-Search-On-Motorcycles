@@ -1,7 +1,13 @@
 import { assertEquals } from "@std/assert/equals"
-import { defaultFetchCards, loadCardIndex } from "../cache/cache.ts"
+import { defaultFetchArchetypes, defaultFetchCards, loadCardIndex } from "../cache/cache.ts"
 import { Index } from "../search/indexing.ts"
-import { CLI_CACHE_FILE, CLI_CACHE_PATH, CLI_INDEX_CACHE_FILE, CLI_INDEX_CACHE_GZIP } from "../testing-config.ts"
+import {
+  CLI_ARCHETYPE_CACHE_FILE,
+  CLI_CACHE_FILE,
+  CLI_CACHE_PATH,
+  CLI_INDEX_CACHE_FILE,
+  CLI_INDEX_CACHE_GZIP,
+} from "../testing-config.ts"
 import { median, percentile } from "./math.ts"
 import { findMatches } from "./search.ts"
 
@@ -21,6 +27,8 @@ function loadTestIndex(): Promise<Index> {
     indexCacheFile: CLI_INDEX_CACHE_FILE,
     indexGzipCacheFile: CLI_INDEX_CACHE_GZIP,
     fetchCards: defaultFetchCards,
+    archetypeCacheFile: CLI_ARCHETYPE_CACHE_FILE,
+    fetchArchetypes: defaultFetchArchetypes,
   })
   return testIndex
 }
