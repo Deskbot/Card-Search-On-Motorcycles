@@ -2,7 +2,7 @@ import { assertEquals } from "@std/assert/equals"
 import { defaultFetchCards, loadCardIndex } from "../cache/cache.ts"
 import { Index } from "../search/indexing.ts"
 import { CLI_CACHE_FILE, CLI_CACHE_PATH, CLI_INDEX_CACHE_FILE, CLI_INDEX_CACHE_GZIP } from "../testing-config.ts"
-import { median } from "./math.ts"
+import { median, percentile } from "./math.ts"
 import { findMatches } from "./search.ts"
 
 const PERF_PATH = "./perf"
@@ -34,7 +34,14 @@ type PerfCases = {
 
 type PerfResult = {
   id: string
+  /** The median time over all iterations. This is what is compared with the baseline. */
   duration: number
+  /**
+   * The 90th percentile and the slowest time over all iterations.
+   * These show how consistent a query is, e.g. how often garbage collection pauses slow it down.
+   */
+  p90: number
+  max: number
 }
 
 const performanceCases: PerfCases = {
@@ -129,8 +136,9 @@ function parseCsv(text: string): Map<string, number> {
     .map((line) => line.trim())
     .filter((line) => line !== "")
 
+  // Older baselines only have the median duration; newer ones also have p90 and max columns, which aren't compared.
   const header = lines.shift()
-  if (!header || header !== "name,durationMs") {
+  if (!header || (header !== "name,durationMs" && header !== "name,durationMs,p90Ms,maxMs")) {
     throw new Error("Invalid performance baseline format")
   }
 
@@ -159,13 +167,16 @@ async function readBaseline(): Promise<Map<string, number>> {
 
 async function writeCsv(filePath: string,results: PerfResult[]): Promise<void> {
   const text = [
-    "name,durationMs",
-    ...results.map((result) => `${result.id},${result.duration}`),
+    "name,durationMs,p90Ms,maxMs",
+    ...results.map((result) => `${result.id},${result.duration},${result.p90},${result.max}`),
   ].join("\n")
   await Deno.writeTextFile(filePath, text)
 }
 
-async function runQuery(query: string, iterations = ITERATIONS): Promise<{ duration: number, result: string }> {
+async function runQuery(
+  query: string,
+  iterations = ITERATIONS,
+): Promise<{ duration: number, p90: number, max: number, result: string }> {
   const index = await loadTestIndex()
 
   // warm up
@@ -186,7 +197,7 @@ async function runQuery(query: string, iterations = ITERATIONS): Promise<{ durat
     durations.push(duration)
   }
 
-  return { duration: median(durations), result }
+  return { duration: median(durations), p90: percentile(durations, 90), max: percentile(durations, 100), result }
 }
 
 Deno.test({
@@ -203,8 +214,8 @@ Deno.test({
       const suite = performanceCases[suiteName]
 
       for (const perfCase of suite) {
-        const { duration, result } = await runQuery(perfCase.query)
-        results.push({ id: perfCase.query, duration })
+        const { duration, p90, max, result } = await runQuery(perfCase.query)
+        results.push({ id: perfCase.query, duration, p90, max })
         expectationVsActuals.push([perfCase.expected, result])
       }
     }
@@ -234,7 +245,9 @@ Deno.test({
 
       const recordName = `${result.id}`.padEnd(30)
       const durationStr = `${formatMs(result.duration)}`.padStart(8)
-      console.log(`${recordName}: duration=${durationStr} ${comparison}`)
+      const p90Str = `${formatMs(result.p90)}`.padStart(8)
+      const maxStr = `${formatMs(result.max)}`.padStart(8)
+      console.log(`${recordName}: duration=${durationStr} p90=${p90Str} max=${maxStr} ${comparison}`)
     }
 
     if (baseline.size === 0) {
