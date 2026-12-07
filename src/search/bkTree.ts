@@ -154,8 +154,15 @@ export function searchBKTree(
       continue
     }
 
-    // iterate through children in order of distance from their parent ascending
-    for (const [distToChild, childNode] of node.children) {
+    // Iterate through children in order of distance from their parent ascending.
+    // An indexed loop over the underlying array, without destructuring, because this runs for every node visited:
+    // iterating the SortedArray and destructuring each tuple go through the iterator protocol, which allocates
+    // iterator objects until the code is fully optimised, and the resulting garbage collection makes timings uneven.
+    const children = node.children.array
+    for (let i = 0; i < children.length; i++) {
+      const child = children[i]
+      const distToChild = child[0]
+      const childNode = child[1]
       // skip any where the distance is too low
       if (distToChild >= distToParent - maxDistance) {
 
