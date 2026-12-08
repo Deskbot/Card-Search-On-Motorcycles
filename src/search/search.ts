@@ -3,7 +3,7 @@ import { searchBKTree } from "./bkTree.ts"
 import { Index } from "./indexing.ts"
 import { generateNgrams } from "./ngrams.ts"
 import { MAX_BK_DISTANCE, MIN_INITIALS_LENGTH, NGRAM_SIZE, RESULTS_LIMIT } from "./search-config.ts"
-import { normalise, tokeniseOrdered, WordSpan } from "./text.ts"
+import { normalise, spansOfWord, tokeniseOrdered, WordSpan } from "./text.ts"
 import { searchTrie } from "./trie.ts"
 import { Searchable } from "./types.ts"
 
@@ -476,7 +476,7 @@ function someResultHasEveryWord(resultSet: Set<number>, index: Index, queryWords
     if (card === undefined) {
       throw new Error(`Result card with id ${id} is missing from the index`)
     }
-    if (queryWords.every((word) => word in card.wordSpans)) {
+    if (queryWords.every((word) => Object.hasOwn(card.wordSpans, word))) {
       return true
     }
   }
@@ -506,7 +506,7 @@ function recordWordMatch(
   queryWordIndex: number,
   queryWordInterpreted: string,
 ) {
-  const spans = cardScores.card.wordSpans[queryWordInterpreted]
+  const spans = spansOfWord(cardScores.card.wordSpans, queryWordInterpreted)
   if (spans === undefined) {
     return
   }
@@ -536,7 +536,7 @@ function recordGroupMatch(
   size: number,
   word: string,
 ) {
-  const spans = cardScores.card.wordSpans[word]
+  const spans = spansOfWord(cardScores.card.wordSpans, word)
   if (spans === undefined) {
     return
   }

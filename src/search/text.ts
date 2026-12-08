@@ -17,8 +17,16 @@ export type WordSpans = {
 }
 
 /**
- * Adds a span to the spans of its word.
- * Checks for the word as an own property, so that words such as "constructor" aren't mistaken for inherited members.
+ * The spans of a word, or undefined if the word isn't in them.
+ * Word spans are plain objects, so a word such as "constructor" would otherwise find an inherited member of Object.
+ * Look words up with this (or Object.hasOwn) rather than by indexing.
+ */
+export function spansOfWord(spans: WordSpans, word: string): WordSpan[] | undefined {
+  return Object.hasOwn(spans, word) ? spans[word] : undefined
+}
+
+/**
+ * Adds a span to the spans of its word. @see spansOfWord
  */
 export function addWordSpan(spans: WordSpans, span: WordSpan): void {
   if (Object.hasOwn(spans, span.word)) {
@@ -221,17 +229,11 @@ export function getWordSpans(text: string): WordSpans {
     for (let i = 0; i < parts.length; i++) {
       for (let j = i; j < parts.length; j++) {
         const word = parts.slice(i, j + 1).join("")
-        const span = {
+        addWordSpan(spans, {
           word,
           start: position + i,
           end: position + j + 1,
-        }
-
-        // add to output
-        if (spans[word] === undefined) {
-          spans[word] = []
-        }
-        spans[word].push(span)
+        })
       }
     }
 

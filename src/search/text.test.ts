@@ -1,5 +1,5 @@
 import { assertEquals } from "@std/assert"
-import { boundedLevenshtein, getWordSpans, levenshtein, tokeniseOrdered } from "./text.ts"
+import { boundedLevenshtein, getWordSpans, levenshtein, mergeWordSpans, spansOfWord, tokeniseOrdered } from "./text.ts"
 
 Deno.test(function tokenSpans_repeatedWords() {
   assertEquals(getWordSpans("Big Wave Small Wave"), {
@@ -67,4 +67,25 @@ Deno.test(function levenshtein_afterLongerString_stillCorrect() {
   assertEquals(boundedLevenshtein(long, "a".repeat(199) + "c", 2), 1)
   assertEquals(levenshtein("abc", "abd"), 1)
   assertEquals(boundedLevenshtein("kitten", "sitting", 3), 3)
+})
+
+Deno.test(function getWordSpans_objectMemberName_recordedAsWord() {
+  // "constructor" is also an inherited member of every plain object, which must not be mistaken for its spans.
+  assertEquals(getWordSpans("Gadget Constructor")["constructor"], [{ word: "constructor", start: 1, end: 2 }])
+})
+
+Deno.test(function spansOfWord_objectMemberName_undefined() {
+  assertEquals(spansOfWord(getWordSpans("Dark Magician"), "constructor"), undefined)
+  assertEquals(spansOfWord(getWordSpans("Dark Magician"), "toString"), undefined)
+})
+
+Deno.test(function mergeWordSpans_sharedWord_combinesWithoutChangingEither() {
+  const a = getWordSpans("Big Wave")
+  const b = { wave: [{ word: "wave", start: 1.5, end: 2 }] }
+
+  const merged = mergeWordSpans(a, b)
+
+  assertEquals(merged["wave"], [{ word: "wave", start: 1, end: 2 }, { word: "wave", start: 1.5, end: 2 }])
+  assertEquals(a["wave"], [{ word: "wave", start: 1, end: 2 }])
+  assertEquals(b["wave"], [{ word: "wave", start: 1.5, end: 2 }])
 })
