@@ -21,6 +21,7 @@ await build({
   entryPoints: [
     { name: ".", path: "./src/search/mod.ts" },
     { name: "./cache", path: "./src/cache/mod.ts" },
+    { name: "./indexer", path: "./src/indexer/mod.ts" },
     { name: "./ygopro", path: "./src/ygopro/mod.ts" },
   ],
 

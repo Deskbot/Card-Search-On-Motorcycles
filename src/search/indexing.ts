@@ -1,10 +1,7 @@
 // do not rename this file to index.ts
 
-import { BKTree, buildBKTree, deserializeBKTree, SerializableBKTree, serializeBKTree } from "./bkTree.ts"
-import { generateNgrams } from "./ngrams.ts"
-import { NGRAM_SIZE } from "./search-config.ts"
-import { buildTrie, Trie } from "./trie.ts"
-import { addCompoundWordSplits, buildKnownWords } from "./compoundWords.ts"
+import { BKTree, deserializeBKTree, SerializableBKTree, serializeBKTree } from "./bkTree.ts"
+import { Trie } from "./trie.ts"
 import { Searchable } from "./types.ts"
 
 export type IndexFile = {
@@ -17,6 +14,9 @@ export type IndexFile = {
   wordTrie: Trie
 }
 
+/**
+ * A search index. Built on the backend with buildCardIndex (see src/indexer), then searched anywhere, including browsers.
+ */
 export type Index = {
   cards: Map<number, Searchable>
   exact: Map<string, Searchable[]>
@@ -25,65 +25,6 @@ export type Index = {
   ngrams: Map<string, Searchable[]>
   wordTree: BKTree
   wordTrie: Trie
-}
-
-/**
- * Builds the search index for the given cards.
- * @param archetypes Archetype names (e.g. "Watt"). Their words help split compound card words such as "Wattuna".
- */
-export function buildCardIndex(cardsData: Iterable<Searchable>, archetypes: Iterable<string> = []): Index {
-  const exact = new Map<string, Searchable[]>()
-  const initials = new Map<string, Searchable[]>()
-  const words = new Map<string, Searchable[]>()
-  const ngrams = new Map<string, Searchable[]>()
-  const allWords = new Set<string>()
-  const cards: Map<number, Searchable> = new Map()
-
-  // Compound words can only be split once we know the vocabulary of every card name.
-  const cardList = [...cardsData]
-  const knownWords = buildKnownWords(cardList, archetypes)
-  let splitCount = 0
-  for (const card of cardList) {
-    splitCount += addCompoundWordSplits(card, knownWords)
-  }
-  console.debug(`[Compound words] ${splitCount} splits added`)
-
-  for (const card of cardList) {
-    const exactList = exact.get(card.norm) ?? []
-    exactList.push(card)
-    exact.set(card.norm, exactList)
-
-    const initialsList = initials.get(card.initials) ?? []
-    initialsList.push(card)
-    initials.set(card.initials, initialsList)
-
-    for (const word in card.wordSpans) {
-      const wordList = words.get(word) ?? []
-      wordList.push(card)
-      words.set(word, wordList)
-      allWords.add(word)
-    }
-
-    // Generate character n-grams from normalized name.
-    const nameNgrams = generateNgrams(card.norm, NGRAM_SIZE)
-    for (const ngram of nameNgrams) {
-      const ngramList = ngrams.get(ngram) ?? []
-      ngramList.push(card)
-      ngrams.set(ngram, ngramList)
-    }
-
-    cards.set(card.id, card)
-  }
-
-  return {
-    cards,
-    exact,
-    initials,
-    words,
-    ngrams,
-    wordTree: buildBKTree(allWords),
-    wordTrie: buildTrie(allWords),
-  }
 }
 
 export function serializeIndex(index: Index): IndexFile {

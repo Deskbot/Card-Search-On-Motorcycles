@@ -1,4 +1,5 @@
-import { buildCardIndex, deserializeIndex, Index, IndexFile, serializeIndex } from "../search/indexing.ts"
+import { buildCardIndex } from "../indexer/buildIndex.ts"
+import { deserializeIndex, Index, IndexFile, serializeIndex } from "../search/indexing.ts"
 import { newSearchable, Searchable } from "../search/types.ts"
 import { fetchYgoProCards } from "../ygopro/ygopro.ts"
 

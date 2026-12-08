@@ -4,7 +4,7 @@ Fast fuzzy card-name search, originally built for Yu-Gi-Oh.
 
 ## What it does
 
-- Builds an index of card names for fuzzy searching.
+- Builds an index of card names for fuzzy searching, on the backend.
 - Runs browser-safe searches against the prebuilt index.
 - Offers helpers for fetching card data and serializing indexes.
 
@@ -20,10 +20,13 @@ or (coming soon)
 deno add jsr:@thomas-richards/card-search-on-motorcycles
 ```
 
-## Browser-safe search
+## Building an index
+
+Building an index is backend only, as it loads an English word list to understand compound card names (e.g. "Doomcaliber").
 
 ```ts
-import { buildCardIndex, findMatches, newSearchable } from "card-search-on-motorcycles"
+import { buildCardIndex } from "card-search-on-motorcycles/indexer"
+import { newSearchable, serializeIndex } from "card-search-on-motorcycles"
 
 // Create indexable cards. This just contains card indexes and names.
 const cards = [
@@ -32,6 +35,17 @@ const cards = [
 ]
 
 const index = buildCardIndex(cards)
+
+// Serve this JSON to browsers.
+const indexFile = JSON.stringify(serializeIndex(index))
+```
+
+## Browser-safe search
+
+```ts
+import { deserializeIndex, findMatches } from "card-search-on-motorcycles"
+
+const index = deserializeIndex(await (await fetch("/index.json")).json())
 const results = findMatches("drk magicia", index)
 
 // If you want more data about the card, you will have to store it elsewhere and use the id to retrieve it.
@@ -81,7 +95,8 @@ const { cards } = await fetchYgoProCards({
 
 ## Entry points
 
-- `card-search-on-motorcycles` exports browser-safe indexing, serialization, and search APIs.
+- `card-search-on-motorcycles` exports browser-safe search and index serialization APIs.
+- `card-search-on-motorcycles/indexer` exports backend-only index building.
 - `card-search-on-motorcycles/cache` exports Deno file-cache helpers.
 - `card-search-on-motorcycles/ygopro` exports YgoPro fetching and mapping helpers.
 

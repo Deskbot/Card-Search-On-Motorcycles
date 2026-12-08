@@ -10,6 +10,7 @@
   "exports": {
     ".": "./src/search/mod.ts",
     "./cache": "./src/cache/mod.ts",
+    "./indexer": "./src/indexer/mod.ts",
     "./ygopro": "./src/ygopro/mod.ts"
   },
   "imports": {

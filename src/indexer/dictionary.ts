@@ -1,5 +1,5 @@
 import wordlist from "wordlist-english"
-import { normalise } from "./text.ts"
+import { normalise } from "../search/text.ts"
 
 /**
  * The SCOWL frequency levels to include, from most common upwards.

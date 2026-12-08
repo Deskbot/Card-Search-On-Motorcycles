@@ -5,7 +5,7 @@
  */
 
 import { defaultFetchArchetypes, defaultFetchCards, loadArchetypes, loadCardData } from "../src/cache/cache.ts"
-import { buildKnownWords, findCompoundSplits } from "../src/search/compoundWords.ts"
+import { buildKnownWords, findCompoundSplits } from "../src/indexer/compoundWords.ts"
 import { newSearchable, Searchable } from "../src/search/types.ts"
 import { CLI_ARCHETYPE_CACHE_FILE, CLI_CACHE_FILE } from "../src/testing-config.ts"
 
