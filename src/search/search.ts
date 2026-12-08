@@ -2,7 +2,7 @@ import { knownAbbreviations } from "./abbreviations.ts"
 import { searchBKTree } from "./bkTree.ts"
 import { Index } from "./indexing.ts"
 import { generateNgrams } from "./ngrams.ts"
-import { MAX_BK_DISTANCE, MIN_INITIALS_LENGTH, NGRAM_SIZE, RESULTS_LIMIT } from "./search-config.ts"
+import { MAX_BK_DISTANCE, MAX_NEW_GROUP_CARDS, MIN_INITIALS_LENGTH, NGRAM_SIZE, RESULTS_LIMIT } from "./search-config.ts"
 import { normalise, spansOfWord, tokeniseOrdered, WordSpan } from "./text.ts"
 import { searchTrie } from "./trie.ts"
 import { Searchable } from "./types.ts"
@@ -195,6 +195,9 @@ function fuzzyMatching(
   const resultsNeeded = limit - resultSet.size
   let potentialCards = 0
 
+  /** Cards that only groups of joined query words found. @see MAX_NEW_GROUP_CARDS */
+  let newGroupCards = 0
+
   const fuzzyResults = new Map<number, FuzzyCardScores<Searchable>>()
 
   function getOrCreateFuzzyScores(card: Searchable): FuzzyCardScores<Searchable> {
@@ -232,7 +235,8 @@ function fuzzyMatching(
   /**
    * Claims the query positions of a group of joined query words for a card, so that a card is only scored by one group
    * for each query word. Returns false if the card is already a result, a group already claimed any of the positions,
-   * or the card's single-word matches for those positions already score at least as well as the group would.
+   * the card's single-word matches for those positions already score at least as well as the group would,
+   * or the card isn't a candidate yet and groups have already added as many cards as they may (MAX_NEW_GROUP_CARDS).
    *
    * The single-word stages often find a weaker reading of the same words first, e.g. "minefield" as a prefix of
    * "minefieldriller". When the group scores better, it replaces those single-word scores rather than adding to them,
@@ -247,6 +251,11 @@ function fuzzyMatching(
       if (queryWordToCardsMatchedByGroup[position].has(card.id)) {
         return false
       }
+    }
+
+    const isNewCard = !fuzzyResults.has(card.id)
+    if (isNewCard && newGroupCards >= MAX_NEW_GROUP_CARDS) {
+      return false
     }
 
     // Only take over from single-word matches that the group beats, and remove what they added.
@@ -272,8 +281,9 @@ function fuzzyMatching(
     for (let position = first; position < first + size; position++) {
       queryWordToCardsMatchedByGroup[position].add(card.id)
     }
-    if (!fuzzyResults.has(card.id)) {
+    if (isNewCard) {
       potentialCards += 1
+      newGroupCards += 1
     }
     return true
   }
@@ -385,8 +395,8 @@ function fuzzyMatching(
   // Users may put a space inside a single word of a card name, e.g. "doom caliber" for "Doomcaliber Knight".
   // This is only needed when the words on their own don't find a card matching every query word: for "doom caliber"
   // many cards have "doom", but none has both words. Queries the single words already answer skip this stage.
-  // Groups may add new cards even once there are enough candidates, as the card they find (Doomcaliber Knight) may not
-  // be a candidate yet.
+  // Groups may add new cards (up to MAX_NEW_GROUP_CARDS) even once there are enough candidates, as the card they find
+  // (Doomcaliber Knight) may not be a candidate yet.
   // A group match is scored as if its words had matched separately: every word but the last matches exactly,
   // and the last word matches exactly, as a prefix, or fuzzily.
   const joinStart = performance.now()
