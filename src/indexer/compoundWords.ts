@@ -1,5 +1,5 @@
 import { englishDictionary } from "./dictionary.ts"
-import { tokenise, WordSpan } from "../search/text.ts"
+import { addWordSpan, tokenise, WordSpans } from "../search/text.ts"
 import { Searchable } from "../search/types.ts"
 
 /** Shortest part a compound word may be split into, so that words like "a" and "of" don't cause spurious splits. */
@@ -129,10 +129,10 @@ export function findCompoundSplits(word: string, knownWords: KnownWords): Compou
  * when both parts are known words. @see findCompoundSplits
  * This lets a query that separates the parts ("doom caliber") match each part as a whole word.
  * Only the word spans change: initials and word count stay as they are, so "dk" still finds "Doomcaliber Knight".
- * @returns The number of splits added
+ * @returns The spans of the parts, to merge into the card's word spans. The card itself is left unchanged.
  */
-export function addCompoundWordSplits(card: Searchable, knownWords: KnownWords): number {
-  const additions: WordSpan[] = []
+export function compoundWordSpans(card: Searchable, knownWords: KnownWords): WordSpans {
+  const additions: WordSpans = {}
 
   for (const [word, spans] of Object.entries(card.wordSpans)) {
     for (const span of spans) {
@@ -144,19 +144,13 @@ export function addCompoundWordSplits(card: Searchable, knownWords: KnownWords):
         // Both parts sit within the one word position, so split it in half.
         // This keeps the parts in order for ordered match scoring, without shifting the positions of later words.
         const middle = span.start + 0.5
-        additions.push({ word: left, start: span.start, end: middle })
-        additions.push({ word: right, start: middle, end: span.end })
+        addWordSpan(additions, { word: left, start: span.start, end: middle })
+        addWordSpan(additions, { word: right, start: middle, end: span.end })
       }
     }
   }
 
-  for (const addition of additions) {
-    card.wordSpans[addition.word] ??= []
-    card.wordSpans[addition.word].push(addition)
-  }
-
-  // Each split adds two parts.
-  return additions.length / 2
+  return additions
 }
 
 /**

@@ -3,8 +3,9 @@ import { Index } from "../search/indexing.ts"
 import { generateNgrams } from "../search/ngrams.ts"
 import { NGRAM_SIZE } from "../search/search-config.ts"
 import { buildTrie } from "../search/trie.ts"
+import { mergeWordSpans } from "../search/text.ts"
 import { Searchable } from "../search/types.ts"
-import { addCompoundWordSplits, buildKnownWords } from "./compoundWords.ts"
+import { buildKnownWords, compoundWordSpans } from "./compoundWords.ts"
 
 /**
  * Builds the search index for the given cards.
@@ -21,13 +22,13 @@ export function buildCardIndex(cardsData: Iterable<Searchable>, archetypes: Iter
   const cards: Map<number, Searchable> = new Map()
 
   // Compound words can only be split once we know the vocabulary of every card name.
-  const cardList = [...cardsData]
-  const knownWords = buildKnownWords(cardList, archetypes)
-  let splitCount = 0
-  for (const card of cardList) {
-    splitCount += addCompoundWordSplits(card, knownWords)
-  }
-  console.debug(`[Compound words] ${splitCount} splits added`)
+  // The index holds copies of the cards with the split words added, so the caller's cards are left unchanged.
+  const givenCards = [...cardsData]
+  const knownWords = buildKnownWords(givenCards, archetypes)
+  const cardList = givenCards.map((card) => ({
+    ...card,
+    wordSpans: mergeWordSpans(card.wordSpans, compoundWordSpans(card, knownWords)),
+  }))
 
   for (const card of cardList) {
     const exactList = exact.get(card.norm) ?? []

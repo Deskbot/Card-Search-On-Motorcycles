@@ -17,6 +17,33 @@ export type WordSpans = {
 }
 
 /**
+ * Adds a span to the spans of its word.
+ * Checks for the word as an own property, so that words such as "constructor" aren't mistaken for inherited members.
+ */
+export function addWordSpan(spans: WordSpans, span: WordSpan): void {
+  if (Object.hasOwn(spans, span.word)) {
+    spans[span.word].push(span)
+  } else {
+    spans[span.word] = [span]
+  }
+}
+
+/**
+ * Combines two sets of word spans into a new one, leaving both unchanged.
+ */
+export function mergeWordSpans(a: WordSpans, b: WordSpans): WordSpans {
+  const merged: WordSpans = {}
+  for (const spans of [a, b]) {
+    for (const wordSpans of Object.values(spans)) {
+      for (const span of wordSpans) {
+        addWordSpan(merged, span)
+      }
+    }
+  }
+  return merged
+}
+
+/**
  * Two rows of working space shared by every edit distance calculation.
  * The calculations run very often (once per BK-tree node visited), so allocating new rows each time creates a lot of
  * short-lived garbage, and the resulting garbage collection pauses make search times uneven.
