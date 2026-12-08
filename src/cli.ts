@@ -1,4 +1,4 @@
-import { defaultFetchArchetypes, defaultFetchCards, loadCardIndex } from "./cache/cache.ts"
+import { defaultFetchIndexSources, loadCardIndex } from "./cache/cache.ts"
 import { Index } from "./search/indexing.ts"
 import { debugInfoToString, findMatchesWithDebug } from "./search/search.ts"
 import { CLI_ARCHETYPE_CACHE_FILE, CLI_CACHE_FILE, CLI_INDEX_CACHE_FILE, CLI_INDEX_CACHE_GZIP } from "./testing-config.ts"
@@ -21,9 +21,8 @@ async function main() {
     cardDataCacheFile: CLI_CACHE_FILE,
     indexCacheFile: CLI_INDEX_CACHE_FILE,
     indexGzipCacheFile: CLI_INDEX_CACHE_GZIP,
-    fetchCards: defaultFetchCards,
+    fetchIndexSources: defaultFetchIndexSources,
     archetypeCacheFile: CLI_ARCHETYPE_CACHE_FILE,
-    fetchArchetypes: defaultFetchArchetypes,
   })
 
   await render(query, index)

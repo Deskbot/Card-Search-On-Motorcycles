@@ -26,75 +26,122 @@ export type LoadCardDataOptions<T> =
 export type LoadCardIndexOptions =
   & CacheReadOptions
   & {
+    /** Cards to index. Takes precedence over cached or fetched cards. */
     cards?: Searchable[]
-    fetchCards?: () => Promise<Searchable[]>
-    cardDataCacheFile?: string
-    indexCacheFile?: string
-    indexGzipCacheFile?: string
-
-    /** Archetype names to use when splitting compound words. Takes precedence over fetching them. */
+    /** Archetype names to use when splitting compound words. Takes precedence over cached or fetched ones. */
     archetypes?: string[]
-    /** Fetches archetype names when they aren't given or cached. Without it, no archetypes are used. */
-    fetchArchetypes?: () => Promise<string[]>
+    /** Fetches the cards and archetype names when either isn't given or cached. */
+    fetchIndexSources?: () => Promise<IndexSources>
+
+    cardDataCacheFile?: string
     /**
      * Where to cache archetype names. They are only needed to build the index,
      * so they are kept apart from the card data, which is also served to the browser.
      */
     archetypeCacheFile?: string
+    indexCacheFile?: string
+    indexGzipCacheFile?: string
   }
+
+/**
+ * Everything an index is built from.
+ * Both come from the same card database, so they are fetched together to download it only once.
+ */
+export type IndexSources = {
+  cards: Searchable[]
+  /** Archetype names, e.g. "Watt". @see buildCardIndex */
+  archetypes: string[]
+}
 
 function defaultLoadCardIndexOptions(): LoadCardIndexOptions {
   return {
-    fetchCards: defaultFetchCards,
-    fetchArchetypes: defaultFetchArchetypes,
+    fetchIndexSources: defaultFetchIndexSources,
   }
 }
 
-export async function defaultFetchCards(): Promise<Searchable[]> {
-  const data = await fetchYgoProCards()
-  return data.cards.map(card => newSearchable(card.id, card.name))
-}
-
 /**
- * Fetches the distinct archetype names of all cards, sorted.
+ * Fetches every card from YgoPro, along with the distinct archetype names of those cards, sorted.
  */
-export async function defaultFetchArchetypes(): Promise<string[]> {
+export async function defaultFetchIndexSources(): Promise<IndexSources> {
   const data = await fetchYgoProCards()
+
   const archetypes = new Set<string>()
   for (const card of data.cards) {
     if (card.archetype !== undefined) {
       archetypes.add(card.archetype)
     }
   }
-  return [...archetypes].sort()
+
+  return {
+    cards: data.cards.map((card) => newSearchable(card.id, card.name)),
+    archetypes: [...archetypes].sort(),
+  }
 }
 
 /**
- * Gets archetype names for building the index: given, cached, or fetched (and then cached), in that order.
+ * Gets the cards and archetype names to build an index from. Each is given, cached, or fetched (and then cached),
+ * in that order. When either needs fetching, both come from the one fetch.
  */
-export async function loadArchetypes(options: LoadCardIndexOptions): Promise<string[]> {
-  if (options.archetypes !== undefined) {
-    return options.archetypes
-  }
-  if (options.fetchArchetypes === undefined) {
-    return []
+export async function loadIndexSources(options: LoadCardIndexOptions): Promise<IndexSources> {
+  let cards = options.cards ?? await readCachedCards(options)
+  let archetypes = options.archetypes ?? await readCachedArchetypes(options)
+  if (cards !== undefined && archetypes !== undefined) {
+    return { cards, archetypes }
   }
 
-  if (options.archetypeCacheFile !== undefined) {
-    const cache = await readCache<unknown>(options.archetypeCacheFile, options)
-    if (cache !== undefined) {
-      if (!cache.cards.every((archetype) => typeof archetype === "string")) {
-        throw new Error(`Archetype cache ${options.archetypeCacheFile} contains values that aren't names`)
-      }
-      return cache.cards as string[]
+  if (options.fetchIndexSources === undefined) {
+    throw new Error(
+      "Building an index requires cards and archetypes, either given or cached, or fetchIndexSources to fetch them.",
+    )
+  }
+  const fetched = await options.fetchIndexSources()
+  const fetchedAt = new Date().toISOString()
+
+  if (cards === undefined) {
+    cards = fetched.cards
+    if (options.cardDataCacheFile !== undefined) {
+      await writeCache(options.cardDataCacheFile, { fetchedAt, cards })
+    }
+  }
+  if (archetypes === undefined) {
+    archetypes = fetched.archetypes
+    if (options.archetypeCacheFile !== undefined) {
+      await writeCache(options.archetypeCacheFile, { fetchedAt, cards: archetypes })
     }
   }
 
-  const archetypes = await options.fetchArchetypes()
-  if (options.archetypeCacheFile !== undefined) {
-    await writeCache(options.archetypeCacheFile, { fetchedAt: new Date().toISOString(), cards: archetypes })
+  return { cards, archetypes }
+}
+
+/**
+ * Reads the cached cards, or undefined if there is no up-to-date cache.
+ */
+async function readCachedCards(options: LoadCardIndexOptions): Promise<Searchable[] | undefined> {
+  if (options.cardDataCacheFile === undefined) {
+    return undefined
   }
-  return archetypes
+  const cache = await readCache<Searchable>(options.cardDataCacheFile, options)
+
+  // Rebuild each card from its id and name rather than trusting the cached derived fields (norm, word spans, etc.),
+  // so that changes to how cards are tokenised take effect without needing to re-fetch the card data.
+  return cache?.cards.map((card) => newSearchable(card.id, card.name))
+}
+
+/**
+ * Reads the cached archetype names, or undefined if there is no up-to-date cache.
+ */
+async function readCachedArchetypes(options: LoadCardIndexOptions): Promise<string[] | undefined> {
+  if (options.archetypeCacheFile === undefined) {
+    return undefined
+  }
+  const cache = await readCache<unknown>(options.archetypeCacheFile, options)
+  if (cache === undefined) {
+    return undefined
+  }
+  if (!cache.cards.every((archetype) => typeof archetype === "string")) {
+    throw new Error(`Archetype cache ${options.archetypeCacheFile} contains values that aren't names`)
+  }
+  return cache.cards as string[]
 }
 
 export async function loadCardData<T>(options: LoadCardDataOptions<T>): Promise<T[]> {
@@ -123,8 +170,7 @@ export async function loadCardIndex(options: LoadCardIndexOptions = defaultLoadC
     }
   }
 
-  const cards = options.cards ?? await loadCardsForIndex(options)
-  const archetypes = await loadArchetypes(options)
+  const { cards, archetypes } = await loadIndexSources(options)
   const index = buildCardIndex(cards, archetypes)
 
   if (options.indexCacheFile !== undefined) {
@@ -222,22 +268,6 @@ export async function writeIndexCacheGzip(filePath: string, cache: IndexFile): P
 export async function readFile(filePath: string): Promise<ReadableStream<Uint8Array<ArrayBuffer>>> {
   const file = await Deno.open(filePath)
   return file.readable
-}
-
-async function loadCardsForIndex(options: LoadCardIndexOptions): Promise<Searchable[]> {
-  if (options.fetchCards === undefined) {
-    throw new Error("loadCardIndex requires cards or fetchCards when no valid index cache exists.")
-  }
-
-  const cards = await loadCardData({
-    cacheFile: options.cardDataCacheFile,
-    fetchCards: options.fetchCards,
-    maxAgeMs: options.maxAgeMs,
-  })
-
-  // Rebuild each card from its id and name rather than trusting the cached derived fields (norm, word spans, etc.),
-  // so that changes to how cards are tokenised take effect without needing to re-fetch the card data.
-  return cards.map((card) => newSearchable(card.id, card.name))
 }
 
 function isExpired(mtime: Date, maxAgeMs = DEFAULT_CACHE_MAX_AGE_MS): boolean {

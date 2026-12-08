@@ -4,18 +4,15 @@
  * Usage: deno task splits > splits.tsv
  */
 
-import { defaultFetchArchetypes, defaultFetchCards, loadArchetypes, loadCardData } from "../src/cache/cache.ts"
+import { defaultFetchIndexSources, loadIndexSources } from "../src/cache/cache.ts"
 import { buildKnownWords, findCompoundSplits } from "../src/indexer/compoundWords.ts"
-import { newSearchable, Searchable } from "../src/search/types.ts"
 import { CLI_ARCHETYPE_CACHE_FILE, CLI_CACHE_FILE } from "../src/testing-config.ts"
 
-const cachedCards = await loadCardData<Searchable>({ cacheFile: CLI_CACHE_FILE, fetchCards: defaultFetchCards })
-
-// Rebuild from names so the word spans match the current tokenisation, as the index does.
-const cards = cachedCards.map((card) => newSearchable(card.id, card.name))
-const archetypes = await loadArchetypes({
+// Cached cards are rebuilt from their names, so their word spans match the current tokenisation, as the index's do.
+const { cards, archetypes } = await loadIndexSources({
+  cardDataCacheFile: CLI_CACHE_FILE,
   archetypeCacheFile: CLI_ARCHETYPE_CACHE_FILE,
-  fetchArchetypes: defaultFetchArchetypes,
+  fetchIndexSources: defaultFetchIndexSources,
 })
 const knownWords = buildKnownWords(cards, archetypes)
 

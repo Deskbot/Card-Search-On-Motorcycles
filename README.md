@@ -57,17 +57,18 @@ console.log(results[0].id, results[0].name)
 Caching is opt-in and intended for backend use.
 
 ```ts
-import { defaultFetchCards, loadCardIndex } from "card-search-on-motorcycles/cache"
+import { defaultFetchIndexSources, loadCardIndex } from "card-search-on-motorcycles/cache"
 
 const index = await loadCardIndex({
-  fetchCards: defaultFetchCards,
+  fetchIndexSources: defaultFetchIndexSources,
+  archetypeCacheFile: "./cache/archetypes.json",
   cardDataCacheFile: "./cache/cards.json",
   indexCacheFile: "./cache/index.json",
   indexGzipCacheFile: "./cache/index.json.gz",
 })
 ```
 
-Use `cardDataCacheFile` to cache fetched card data, `indexCacheFile` to cache the serialized search index, and `indexGzipCacheFile` when you also want a gzipped index file for serving to browsers.
+Use `cardDataCacheFile` to cache fetched card data, `archetypeCacheFile` to cache the archetype names used to build the index, `indexCacheFile` to cache the serialized search index, and `indexGzipCacheFile` when you also want a gzipped index file for serving to browsers.
 
 ## YgoPro data
 
