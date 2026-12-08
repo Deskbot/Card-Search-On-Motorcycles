@@ -473,10 +473,6 @@ function fuzzyMatching(
 }
 
 /**
- * Whether any candidate has a match (exact, prefix or fuzzy) for every query word.
- * When one does, the query words have been answered on their own, so joining them into groups isn't needed.
- */
-/**
  * Whether any card already in the results (e.g. from an exact name match) contains every query word as a word.
  * Fuzzy matching skips cards that are already results, so they aren't among its candidates.
  */
@@ -493,6 +489,10 @@ function someResultHasEveryWord(resultSet: Set<number>, index: Index, queryWords
   return false
 }
 
+/**
+ * Whether any candidate has a match (exact, prefix or fuzzy) for every query word.
+ * When one does, the query words have been answered on their own, so joining them into groups isn't needed.
+ */
 function someCandidateMatchesEveryWord(candidates: Iterable<FuzzyCardScores<Searchable>>): boolean {
   for (const scores of candidates) {
     if (scores.inputToPossibleSpans.every((spans) => spans.length > 0)) {
