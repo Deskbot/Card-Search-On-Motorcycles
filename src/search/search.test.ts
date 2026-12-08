@@ -290,64 +290,64 @@ Deno.test(async function hyphens_doubleHyphen_mixedSpacing_prefix() {
   assertEquals(results[0].name, "Ghostrick-Go-Round")
 })
 
-Deno.test(async function spacing_querySplitsNameWord_doomcaliber() {
+Deno.test(async function findMatches_querySplitsNameWord_findsDoomcaliberKnight() {
   // The user has split a single word of the card name with a space
   const results = await getMatches("doom caliber")
   assertEquals(results[0].name, "Doomcaliber Knight")
 })
-Deno.test(async function spacing_querySplitsNameWord_typo_doomcalibre() {
+Deno.test(async function findMatches_querySplitsNameWordWithTypo_findsDoomcaliberKnight() {
   // The user has split a single word of the card name with a space, and used the British spelling of "caliber"
   const results = await getMatches("doom calibre")
   assertEquals(results[0].name, "Doomcaliber Knight")
 })
-Deno.test(async function spacing_querySplitsNameWord_prefix_doomcal() {
+Deno.test(async function findMatches_querySplitsUnfinishedNameWord_findsDoomcaliberKnight() {
   // The user has split a single word of the card name with a space, and hasn't finished typing
   const results = await getMatches("doom cal")
   assertEquals(results[0].name, "Doomcaliber Knight")
 })
 // "Minefieldriller" is "minefield" and "driller" sharing their "d", so splitting the name never gives both words.
-Deno.test(async function spacing_querySplitsSharedLetterWord_minefieldDriller() {
+Deno.test(async function findMatches_querySplitsSharedLetterWord_findsMinefieldriller() {
   // The user has typed the two words the name is made from
   const results = await getMatches("minefield driller")
   assertEquals(results[0].name, "Minefieldriller")
 })
-Deno.test(async function spacing_querySplitsSharedLetterWord_mineFieldDriller() {
+Deno.test(async function findMatches_querySplitsSharedLetterWordAndItsFirstPart_findsMinefieldriller() {
   // The user has also split "minefield"
   const results = await getMatches("mine field driller")
   assertEquals(results[0].name, "Minefieldriller")
 })
-Deno.test(async function spacing_querySplitsNameWord_mineFieldriller() {
+Deno.test(async function findMatches_querySplitsNameWordBeforeSharedLetter_findsMinefieldriller() {
   // The user has split the name at a word boundary that leaves the shared letter in place
   const results = await getMatches("mine fieldriller")
   assertEquals(results[0].name, "Minefieldriller")
 })
 // Game names often join two words that share letters where they meet.
-Deno.test(async function spacing_querySplitsSharedLetterWord_linkKuriboh() {
+Deno.test(async function findMatches_querySplitsSharedLetterWord_findsLinkuriboh() {
   const results = await getMatches("link kuriboh")
   assertEquals(results[0].name, "Linkuriboh")
 })
-Deno.test(async function spacing_querySplitsSharedLetterWord_junkKuriboh() {
+Deno.test(async function findMatches_querySplitsSharedLetterWord_findsJunkuriboh() {
   const results = await getMatches("junk kuriboh")
   assertEquals(results[0].name, "Junkuriboh")
 })
-Deno.test(async function spacing_querySplitsSharedLetterWord_ojamaMagic() {
+Deno.test(async function findMatches_querySplitsWordSharingTwoLetters_findsOjamagic() {
   // "ojama" and "magic" share "ma"
   const results = await getMatches("ojama magic")
   assertEquals(results[0].name, "Ojamagic")
 })
-Deno.test(async function spacing_querySplitsSharedLetterWord_wattTuna() {
+Deno.test(async function findMatches_querySplitsArchetypeAndEnglishWord_findsWattuna() {
   // Neither "watt" nor "tuna" is a word on its own in any card name
   const results = await getMatches("watt tuna")
   assertEquals(results[0].name, "Wattuna")
 })
-Deno.test(async function compoundWord_wholeWordFirst_kuriboh() {
+Deno.test(async function findMatches_wordAlsoInsideOtherWords_exactNameFirst() {
   // Given many names containing "kuriboh" as part of a word (e.g. "Linkuriboh"),
   // when searching for "kuriboh",
   // then the card named exactly that comes first.
   const results = await getMatches("kuriboh")
   assertEquals(results[0].name, "Kuriboh")
 })
-Deno.test(async function compoundWord_findsFamily_kuriboh() {
+Deno.test(async function findMatches_wordInsideOtherWordsWithHigherLimit_findsThoseNames() {
   // Given names that contain "kuriboh" as part of a word, such as "Linkuriboh" and "Junkuriboh",
   // when searching for "kuriboh" with room for more than the default 8 results,
   // then those names are found too.
@@ -355,7 +355,7 @@ Deno.test(async function compoundWord_findsFamily_kuriboh() {
   assert(resultNames.includes("Linkuriboh"), "Linkuriboh not found")
   assert(resultNames.includes("Junkuriboh"), "Junkuriboh not found")
 })
-Deno.test(async function compoundWord_prefersWholeWords_kuriboh() {
+Deno.test(async function findMatches_wordAlsoInsideOtherWords_prefersWholeWordNames() {
   // Given more than 8 names with "kuriboh" as a whole word, and many more with it as part of a word,
   // when searching for "kuriboh",
   // then the results are all names with the whole word, ahead of names like "Linkuriboh".
@@ -364,7 +364,7 @@ Deno.test(async function compoundWord_prefersWholeWords_kuriboh() {
     assert(/\bkuriboh\b/i.test(result.name), `${result.name} doesn't contain "kuriboh" as a whole word`)
   }
 })
-Deno.test(async function spacing_queryJoinsNameWords_shadowmist() {
+Deno.test(async function findMatches_queryJoinsNameWords_findsElementalHeroShadowMist() {
   // The user has joined two words of the card name together without a space
   const results = await getMatches("shadowmist")
   assertEquals(results[0].name, "Elemental HERO Shadow Mist")
