@@ -4,7 +4,16 @@ import { BKTree, deserializeBKTree, SerializableBKTree, serializeBKTree } from "
 import { Trie } from "./trie.ts"
 import { Searchable } from "./types.ts"
 
+/**
+ * The version of the index file format and of how the index is built.
+ * Increase it whenever either changes (e.g. how card names are split into words), so that indexes built before the
+ * change are rebuilt rather than used.
+ */
+export const INDEX_FILE_VERSION = 1
+
 export type IndexFile = {
+  /** @see INDEX_FILE_VERSION */
+  version: number
   cards: Record<number, Searchable>
   exact: Record<string, number[]>
   initials: Record<string, number[]>
@@ -67,6 +76,7 @@ export function serializeIndex(index: Index): IndexFile {
   }
 
   return {
+    version: INDEX_FILE_VERSION,
     cards: cardsObj,
     exact: exactObj,
     initials: initialsObj,
@@ -77,7 +87,16 @@ export function serializeIndex(index: Index): IndexFile {
   }
 }
 
+/**
+ * @throws If the index file was built by a different version. @see INDEX_FILE_VERSION
+ */
 export function deserializeIndex(indexCache: IndexFile): Index {
+  if (indexCache.version !== INDEX_FILE_VERSION) {
+    throw new Error(
+      `Expected an index file of version ${INDEX_FILE_VERSION}, but it was ${indexCache.version}. Rebuild the index.`,
+    )
+  }
+
   const cards = new Map<number, Searchable>()
 
   for (const idStr in indexCache.cards) {

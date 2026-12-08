@@ -1,5 +1,5 @@
 import { buildCardIndex } from "../indexer/buildIndex.ts"
-import { deserializeIndex, Index, IndexFile, serializeIndex } from "../search/indexing.ts"
+import { deserializeIndex, Index, INDEX_FILE_VERSION, IndexFile, serializeIndex } from "../search/indexing.ts"
 import { newSearchable, Searchable } from "../search/types.ts"
 import { fetchYgoProCards } from "../ygopro/ygopro.ts"
 
@@ -227,7 +227,13 @@ export async function readIndexCache(filePath: string, options: CacheReadOptions
 
   const cache = JSON.parse(text) as IndexFile
 
-  if (!Array.isArray(cache.cards) || typeof cache.exact !== "object") {
+  // An index built by an older version is treated as missing, so that it is rebuilt and cached again.
+  if (cache.version !== INDEX_FILE_VERSION) {
+    return undefined
+  }
+
+  // Cards are serialised as an object keyed by card id.
+  if (typeof cache.cards !== "object" || cache.cards === null || typeof cache.exact !== "object") {
     return undefined
   }
   if (
