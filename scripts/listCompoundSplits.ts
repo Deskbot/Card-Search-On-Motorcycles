@@ -7,6 +7,7 @@
 import { defaultFetchIndexSources, loadIndexSources } from "../src/cache/cache.ts"
 import { buildKnownWords, findCompoundSplits } from "../src/indexer/compoundWords.ts"
 import { newSearchable } from "../src/search/searchable.ts"
+import { MultiMap } from "../src/util/multi-map.ts"
 import { CLI_ADDITIONAL_WORDS_CACHE_FILE, CLI_CACHE_FILE } from "../src/testing-config.ts"
 
 const { cards: cardNames, additionalWords } = await loadIndexSources({
@@ -19,13 +20,11 @@ const cards = cardNames.map(({ id, name }) => newSearchable(id, name))
 const knownWords = buildKnownWords(cards, additionalWords)
 
 // Group card names by single word, so each word is only split once.
-const namesByWord = new Map<string, string[]>()
+const namesByWord = new MultiMap<string, string>()
 for (const card of cards) {
   for (const [word, spans] of Object.entries(card.wordSpans)) {
     if (spans.some((span) => span.end - span.start === 1)) {
-      const names = namesByWord.get(word) ?? []
-      names.push(card.name)
-      namesByWord.set(word, names)
+      namesByWord.append(word, card.name)
     }
   }
 }

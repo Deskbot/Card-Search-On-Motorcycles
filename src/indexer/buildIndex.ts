@@ -5,6 +5,7 @@ import { CardName, newSearchable, Searchable } from "../search/searchable.ts"
 import { generateNgrams } from "../search/text.ts"
 import { buildTrie } from "../search/trie.ts"
 import { addWordSpans } from "../search/word-spans.ts"
+import { MultiMap } from "../util/multi-map.ts"
 import { buildKnownWords, compoundWordSpans } from "./compoundWords.ts"
 
 /**
@@ -15,10 +16,10 @@ import { buildKnownWords, compoundWordSpans } from "./compoundWords.ts"
  * They help split compound card words such as "Wattuna".
  */
 export function buildCardIndex(cardNames: Iterable<CardName>, additionalWords: Iterable<string> = []): Index {
-  const exact = new Map<string, Searchable[]>()
-  const initials = new Map<string, Searchable[]>()
-  const words = new Map<string, Searchable[]>()
-  const ngrams = new Map<string, Searchable[]>()
+  const exact = new MultiMap<string, Searchable>()
+  const initials = new MultiMap<string, Searchable>()
+  const words = new MultiMap<string, Searchable>()
+  const ngrams = new MultiMap<string, Searchable>()
   const allWords = new Set<string>()
   const cards = new Map<number, Searchable>()
 
@@ -31,27 +32,18 @@ export function buildCardIndex(cardNames: Iterable<CardName>, additionalWords: I
     // Add the parts of compound words before the card's words are indexed, so that the parts are indexed too.
     addWordSpans(card.wordSpans, compoundWordSpans(card, knownWords))
 
-    const exactList = exact.get(card.norm) ?? []
-    exactList.push(card)
-    exact.set(card.norm, exactList)
-
-    const initialsList = initials.get(card.initials) ?? []
-    initialsList.push(card)
-    initials.set(card.initials, initialsList)
+    exact.append(card.norm, card)
+    initials.append(card.initials, card)
 
     for (const word in card.wordSpans) {
-      const wordList = words.get(word) ?? []
-      wordList.push(card)
-      words.set(word, wordList)
+      words.append(word, card)
       allWords.add(word)
     }
 
     // Generate character n-grams from normalized name.
     const nameNgrams = generateNgrams(card.norm, NGRAM_SIZE)
     for (const ngram of nameNgrams) {
-      const ngramList = ngrams.get(ngram) ?? []
-      ngramList.push(card)
-      ngrams.set(ngram, ngramList)
+      ngrams.append(ngram, card)
     }
 
     cards.set(card.id, card)
