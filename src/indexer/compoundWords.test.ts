@@ -3,16 +3,16 @@ import { newSearchable } from "../search/searchable.ts";
 import { compoundWordSpans, KnownWords } from "./compoundWords.ts";
 
 /**
- * Known words for a test, in place of the words of every card name, archetype names and the English dictionary.
+ * Known words for a test, in place of the words of every card name, the additional words and the English dictionary.
  * Each card word counts as appearing in one card name.
  */
 function knownWords(
   cardWords: string[],
-  { archetypes = [], dictionary = [] }: { archetypes?: string[]; dictionary?: string[] } = {},
+  { additionalWords = [], dictionary = [] }: { additionalWords?: string[]; dictionary?: string[] } = {},
 ): KnownWords {
   return {
     cardWords: new Map(cardWords.map((word) => [word, 1])),
-    archetypeWords: new Set(archetypes),
+    additionalWords: new Set(additionalWords),
     dictionary: new Set(dictionary),
   }
 }
@@ -51,11 +51,11 @@ Deno.test(function compoundWordSpans_partsShareLetters_splitsWithOverlap() {
   })
 })
 
-Deno.test(function compoundWordSpans_partsFromArchetypeAndDictionary_splits() {
-  // "watt" is only an archetype name and "tuna" is only an English word.
+Deno.test(function compoundWordSpans_partsFromAdditionalWordsAndDictionary_splits() {
+  // "watt" is only an additional word and "tuna" is only an English word.
   const card = newSearchable(1, "Wattuna")
 
-  const spans = compoundWordSpans(card, knownWords([], { archetypes: ["watt"], dictionary: ["tuna"] }))
+  const spans = compoundWordSpans(card, knownWords([], { additionalWords: ["watt"], dictionary: ["tuna"] }))
 
   assertEquals(Object.keys(spans).sort(), ["tuna", "watt"])
 })

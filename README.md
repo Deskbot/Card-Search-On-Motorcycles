@@ -61,14 +61,14 @@ import { defaultFetchIndexSources, loadCardIndex } from "card-search-on-motorcyc
 
 const index = await loadCardIndex({
   fetchIndexSources: defaultFetchIndexSources,
-  archetypeCacheFile: "./cache/archetypes.json",
+  additionalWordsCacheFile: "./cache/additional-words.json",
   cardDataCacheFile: "./cache/cards.json",
   indexCacheFile: "./cache/index.json",
   indexGzipCacheFile: "./cache/index.json.gz",
 })
 ```
 
-Use `cardDataCacheFile` to cache fetched card data, `archetypeCacheFile` to cache the archetype names used to build the index, `indexCacheFile` to cache the serialized search index, and `indexGzipCacheFile` when you also want a gzipped index file for serving to browsers.
+Use `cardDataCacheFile` to cache fetched card data, `additionalWordsCacheFile` to cache the words, beyond the English dictionary, used to build the index, `indexCacheFile` to cache the serialized search index, and `indexGzipCacheFile` when you also want a gzipped index file for serving to browsers.
 
 ## YgoPro data
 

@@ -50,8 +50,11 @@ export type Vocabulary = Map<string, number>
 export type KnownWords = {
   /** Words in card names, with how many card names each appears in. */
   cardWords: Vocabulary
-  /** Words from archetype names, e.g. "watt", which never appears on its own in a card name. */
-  archetypeWords: Set<string>
+  /**
+   * Words of the card game that the English dictionary lacks, e.g. "watt", which never appears on its own in a card name.
+   * Unlike dictionary words, they may be split themselves, and may be shorter parts of a compound word.
+   */
+  additionalWords: Set<string>
   /**
    * Common English words, e.g. "tuna". Words that are themselves in the dictionary are never split,
    * so ordinary words such as "farm" ("far" + "arm") or "password" ("pass" + "sword") stay whole.
@@ -81,7 +84,7 @@ function isKnownPart(part: string, knownWords: KnownWords, minLength: number): b
   if (part.length < minLength) {
     return false
   }
-  if (knownWords.cardWords.has(part) || knownWords.archetypeWords.has(part)) {
+  if (knownWords.cardWords.has(part) || knownWords.additionalWords.has(part)) {
     return true
   }
   return part.length >= MIN_DICTIONARY_PART_LENGTH && knownWords.dictionary.has(part)
@@ -155,21 +158,21 @@ export function compoundWordSpans(card: Searchable, knownWords: KnownWords): Wor
 }
 
 /**
- * Gathers the words compound words may be split into: words in card names, words in archetype names,
+ * Gathers the words compound words may be split into: words in card names, additional words,
  * and the English dictionary.
- * @param archetypes Archetype names, e.g. "Watt" or "Elemental HERO". Each is split into words as card names are.
+ * @param additionalWords Words or names, e.g. "Watt" or "Elemental HERO". Each is split into words as card names are.
  */
-export function buildKnownWords(cards: Iterable<Searchable>, archetypes: Iterable<string>): KnownWords {
-  const archetypeWords = new Set<string>()
-  for (const archetype of archetypes) {
-    for (const word of tokenise(archetype)) {
-      archetypeWords.add(word)
+export function buildKnownWords(cards: Iterable<Searchable>, additionalWords: Iterable<string>): KnownWords {
+  const additionalTokens = new Set<string>()
+  for (const entry of additionalWords) {
+    for (const word of tokenise(entry)) {
+      additionalTokens.add(word)
     }
   }
 
   return {
     cardWords: singleWordVocabulary(cards),
-    archetypeWords,
+    additionalWords: additionalTokens,
     dictionary: englishDictionary(),
   }
 }

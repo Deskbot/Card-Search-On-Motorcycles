@@ -7,16 +7,16 @@
 import { defaultFetchIndexSources, loadIndexSources } from "../src/cache/cache.ts"
 import { buildKnownWords, findCompoundSplits } from "../src/indexer/compoundWords.ts"
 import { newSearchable } from "../src/search/searchable.ts"
-import { CLI_ARCHETYPE_CACHE_FILE, CLI_CACHE_FILE } from "../src/testing-config.ts"
+import { CLI_ADDITIONAL_WORDS_CACHE_FILE, CLI_CACHE_FILE } from "../src/testing-config.ts"
 
-const { cards: cardNames, archetypes } = await loadIndexSources({
+const { cards: cardNames, additionalWords } = await loadIndexSources({
   cardDataCacheFile: CLI_CACHE_FILE,
-  archetypeCacheFile: CLI_ARCHETYPE_CACHE_FILE,
+  additionalWordsCacheFile: CLI_ADDITIONAL_WORDS_CACHE_FILE,
   fetchIndexSources: defaultFetchIndexSources,
 })
 // Make the cards as the index does, so that their word spans match its.
 const cards = cardNames.map(({ id, name }) => newSearchable(id, name))
-const knownWords = buildKnownWords(cards, archetypes)
+const knownWords = buildKnownWords(cards, additionalWords)
 
 // Group card names by single word, so each word is only split once.
 const namesByWord = new Map<string, string[]>()

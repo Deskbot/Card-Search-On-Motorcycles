@@ -2,7 +2,7 @@ import { assertEquals } from "@std/assert/equals"
 import { defaultFetchIndexSources, loadCardIndex } from "../cache/cache.ts"
 import { Index } from "../search/indexing.ts"
 import {
-  CLI_ARCHETYPE_CACHE_FILE,
+  CLI_ADDITIONAL_WORDS_CACHE_FILE,
   CLI_CACHE_FILE,
   CLI_CACHE_PATH,
   CLI_INDEX_CACHE_FILE,
@@ -27,7 +27,7 @@ function loadTestIndex(): Promise<Index> {
     indexCacheFile: CLI_INDEX_CACHE_FILE,
     indexGzipCacheFile: CLI_INDEX_CACHE_GZIP,
     fetchIndexSources: defaultFetchIndexSources,
-    archetypeCacheFile: CLI_ARCHETYPE_CACHE_FILE,
+    additionalWordsCacheFile: CLI_ADDITIONAL_WORDS_CACHE_FILE,
   })
   return testIndex
 }

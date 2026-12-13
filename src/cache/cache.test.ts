@@ -5,16 +5,16 @@ import { IndexSources, loadCardIndex, loadIndexSources, readIndexCache } from ".
 
 const sources: IndexSources = {
   cards: [newSearchable(1, "Wattuna")],
-  archetypes: ["Watt"],
+  additionalWords: ["Watt"],
 }
 
 Deno.test(async function loadIndexSources_nothingCached_fetchesOnceAndCachesBoth() {
   const cacheDir = await Deno.makeTempDir()
   try {
-    // Given no cached cards or archetypes
+    // Given no cached cards or additional words
     const options = {
       cardDataCacheFile: cacheDir + "/cards.json",
-      archetypeCacheFile: cacheDir + "/archetypes.json",
+      additionalWordsCacheFile: cacheDir + "/additional-words.json",
       fetchIndexSources: () => {
         fetches += 1
         return Promise.resolve(sources)
@@ -28,16 +28,16 @@ Deno.test(async function loadIndexSources_nothingCached_fetchesOnceAndCachesBoth
 
     // Then the card database is fetched once for both, and the second load comes from the caches
     assertEquals(fetches, 1)
-    assertEquals(first.archetypes, ["Watt"])
-    assertEquals(second.archetypes, ["Watt"])
+    assertEquals(first.additionalWords, ["Watt"])
+    assertEquals(second.additionalWords, ["Watt"])
     assertEquals(second.cards.map((card) => card.name), ["Wattuna"])
   } finally {
     await Deno.remove(cacheDir, { recursive: true })
   }
 })
 
-Deno.test(async function loadIndexSources_onlyArchetypesMissing_keepsGivenCards() {
-  // Given cards but no archetypes
+Deno.test(async function loadIndexSources_onlyAdditionalWordsMissing_keepsGivenCards() {
+  // Given cards but no additional words
   const givenCards = [newSearchable(2, "Dark Magician")]
 
   // When the sources are loaded
@@ -46,9 +46,9 @@ Deno.test(async function loadIndexSources_onlyArchetypesMissing_keepsGivenCards(
     fetchIndexSources: () => Promise.resolve(sources),
   })
 
-  // Then the fetch only supplies the archetypes
+  // Then the fetch only supplies the additional words
   assertEquals(loaded.cards, givenCards)
-  assertEquals(loaded.archetypes, ["Watt"])
+  assertEquals(loaded.additionalWords, ["Watt"])
 })
 
 Deno.test(async function loadCardIndex_indexCacheFromOlderVersion_rebuildsAndRecaches() {

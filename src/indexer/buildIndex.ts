@@ -11,9 +11,10 @@ import { buildKnownWords, compoundWordSpans } from "./compoundWords.ts"
  * Builds the search index for the given cards.
  * Backend only: splitting compound words loads an English word list from disk.
  * Browsers should load a prebuilt index with deserializeIndex instead.
- * @param archetypes Archetype names (e.g. "Watt"). Their words help split compound card words such as "Wattuna".
+ * @param additionalWords Words or names of the card game that the English dictionary lacks, e.g. "Watt".
+ * They help split compound card words such as "Wattuna".
  */
-export function buildCardIndex(cardNames: Iterable<CardName>, archetypes: Iterable<string> = []): Index {
+export function buildCardIndex(cardNames: Iterable<CardName>, additionalWords: Iterable<string> = []): Index {
   const exact = new Map<string, Searchable[]>()
   const initials = new Map<string, Searchable[]>()
   const words = new Map<string, Searchable[]>()
@@ -24,7 +25,7 @@ export function buildCardIndex(cardNames: Iterable<CardName>, archetypes: Iterab
   // Compound words can only be split once we know the vocabulary of every card name, so make every card first.
   // They are made here, rather than taken from the caller, so that adding the split words changes no one else's objects.
   const searchables = Array.from(cardNames, ({ id, name }) => newSearchable(id, name))
-  const knownWords = buildKnownWords(searchables, archetypes)
+  const knownWords = buildKnownWords(searchables, additionalWords)
 
   for (const card of searchables) {
     // Add the parts of compound words before the card's words are indexed, so that the parts are indexed too.

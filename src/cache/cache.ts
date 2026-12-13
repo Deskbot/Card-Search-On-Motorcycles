@@ -28,25 +28,25 @@ export type LoadCardIndexOptions =
   & {
     /** Cards to index. Takes precedence over cached or fetched cards. */
     cards?: CardName[]
-    /** Archetype names to use when splitting compound words. Takes precedence over cached or fetched ones. */
-    archetypes?: string[]
-    /** Fetches the cards and archetype names when either isn't given or cached. */
+    /** Additional words to use when splitting compound words. Takes precedence over cached or fetched ones. */
+    additionalWords?: string[]
+    /** Fetches the cards and additional words when either isn't given or cached. */
     fetchIndexSources?: () => Promise<IndexSources>
 
     cardDataCacheFile?: string
-    archetypeCacheFile?: string
+    additionalWordsCacheFile?: string
     indexCacheFile?: string
     indexGzipCacheFile?: string
   }
 
 /**
  * Everything an index is built from.
- * Both come from the same card database, so they are fetched together to download it only once.
+ * Both may come from the same card database, so they are fetched together to download it only once.
  */
 export type IndexSources = {
   cards: CardName[]
-  /** Archetype names, e.g. "Watt". @see buildCardIndex */
-  archetypes: string[]
+  /** Words or names the English dictionary lacks. @see buildCardIndex */
+  additionalWords: string[]
 }
 
 function defaultLoadCardIndexOptions(): LoadCardIndexOptions {
@@ -56,7 +56,7 @@ function defaultLoadCardIndexOptions(): LoadCardIndexOptions {
 }
 
 /**
- * Fetches every card from YgoPro, along with the distinct archetype names of those cards, sorted.
+ * Fetches every card from YgoPro. The additional words are the distinct archetype names of those cards, sorted.
  */
 export async function defaultFetchIndexSources(): Promise<IndexSources> {
   const data = await fetchYgoProCards()
@@ -70,24 +70,24 @@ export async function defaultFetchIndexSources(): Promise<IndexSources> {
 
   return {
     cards: data.cards.map((card) => newCardName(card.id, card.name)),
-    archetypes: [...archetypes].sort(),
+    additionalWords: [...archetypes].sort(),
   }
 }
 
 /**
- * Gets the cards and archetype names to build an index from. Each is given, cached, or fetched (and then cached),
+ * Gets the cards and additional words to build an index from. Each is given, cached, or fetched (and then cached),
  * in that order. When either needs fetching, both come from the one fetch.
  */
 export async function loadIndexSources(options: LoadCardIndexOptions): Promise<IndexSources> {
   let cards = options.cards ?? await readCachedCards(options)
-  let archetypes = options.archetypes ?? await readCachedArchetypes(options)
-  if (cards !== undefined && archetypes !== undefined) {
-    return { cards, archetypes }
+  let additionalWords = options.additionalWords ?? await readCachedAdditionalWords(options)
+  if (cards !== undefined && additionalWords !== undefined) {
+    return { cards, additionalWords }
   }
 
   if (options.fetchIndexSources === undefined) {
     throw new Error(
-      "Building an index requires cards and archetypes, either given or cached, or fetchIndexSources to fetch them.",
+      "Building an index requires cards and additional words, either given or cached, or fetchIndexSources to fetch them.",
     )
   }
   const fetched = await options.fetchIndexSources()
@@ -99,14 +99,14 @@ export async function loadIndexSources(options: LoadCardIndexOptions): Promise<I
       await writeCache(options.cardDataCacheFile, { fetchedAt, cards })
     }
   }
-  if (archetypes === undefined) {
-    archetypes = fetched.archetypes
-    if (options.archetypeCacheFile !== undefined) {
-      await writeCache(options.archetypeCacheFile, { fetchedAt, cards: archetypes })
+  if (additionalWords === undefined) {
+    additionalWords = fetched.additionalWords
+    if (options.additionalWordsCacheFile !== undefined) {
+      await writeCache(options.additionalWordsCacheFile, { fetchedAt, cards: additionalWords })
     }
   }
 
-  return { cards, archetypes }
+  return { cards, additionalWords }
 }
 
 /**
@@ -123,18 +123,18 @@ async function readCachedCards(options: LoadCardIndexOptions): Promise<CardName[
 }
 
 /**
- * Reads the cached archetype names, or undefined if there is no up-to-date cache.
+ * Reads the cached additional words, or undefined if there is no up-to-date cache.
  */
-async function readCachedArchetypes(options: LoadCardIndexOptions): Promise<string[] | undefined> {
-  if (options.archetypeCacheFile === undefined) {
+async function readCachedAdditionalWords(options: LoadCardIndexOptions): Promise<string[] | undefined> {
+  if (options.additionalWordsCacheFile === undefined) {
     return undefined
   }
-  const cache = await readCache<unknown>(options.archetypeCacheFile, options)
+  const cache = await readCache<unknown>(options.additionalWordsCacheFile, options)
   if (cache === undefined) {
     return undefined
   }
-  if (!cache.cards.every((archetype) => typeof archetype === "string")) {
-    throw new Error(`Archetype cache ${options.archetypeCacheFile} contains values that aren't names`)
+  if (!cache.cards.every((word) => typeof word === "string")) {
+    throw new Error(`Additional words cache ${options.additionalWordsCacheFile} contains values that aren't strings`)
   }
   return cache.cards as string[]
 }
@@ -165,8 +165,8 @@ export async function loadCardIndex(options: LoadCardIndexOptions = defaultLoadC
     }
   }
 
-  const { cards, archetypes } = await loadIndexSources(options)
-  const index = buildCardIndex(cards, archetypes)
+  const { cards, additionalWords } = await loadIndexSources(options)
+  const index = buildCardIndex(cards, additionalWords)
 
   if (options.indexCacheFile !== undefined) {
     const indexFile = serializeIndex(index)

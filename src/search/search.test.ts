@@ -1,6 +1,6 @@
 import { assert, assertEquals, assertNotEquals } from "@std/assert"
 import { defaultFetchIndexSources, loadCardIndex } from "../cache/cache.ts"
-import { CACHE_MAX_AGE, CLI_ARCHETYPE_CACHE_FILE, CLI_CACHE_FILE } from "../testing-config.ts"
+import { CACHE_MAX_AGE, CLI_ADDITIONAL_WORDS_CACHE_FILE, CLI_CACHE_FILE } from "../testing-config.ts"
 import { Index } from "./indexing.ts"
 import { debugInfoToString, findMatchesWithDebug } from "./search.ts"
 import { Searchable } from "./searchable.ts"
@@ -20,7 +20,7 @@ function loadTestIndex(): Promise<Index> {
     maxAgeMs: CACHE_MAX_AGE,
     cardDataCacheFile: CLI_CACHE_FILE,
     fetchIndexSources: defaultFetchIndexSources,
-    archetypeCacheFile: CLI_ARCHETYPE_CACHE_FILE,
+    additionalWordsCacheFile: CLI_ADDITIONAL_WORDS_CACHE_FILE,
   })
 
   return testIndex
@@ -335,7 +335,7 @@ Deno.test(async function findMatches_querySplitsWordSharingTwoLetters_findsOjama
   const results = await getMatches("ojama magic")
   assertEquals(results[0].name, "Ojamagic")
 })
-Deno.test(async function findMatches_querySplitsArchetypeAndEnglishWord_findsWattuna() {
+Deno.test(async function findMatches_querySplitsAdditionalWordAndEnglishWord_findsWattuna() {
   // Neither "watt" nor "tuna" is a word on its own in any card name
   const results = await getMatches("watt tuna")
   assertEquals(results[0].name, "Wattuna")
