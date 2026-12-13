@@ -8,7 +8,7 @@ import {
   CLI_INDEX_CACHE_FILE,
   CLI_INDEX_CACHE_GZIP,
 } from "../testing-config.ts"
-import { median, percentile } from "./math.ts"
+import { median, percentile } from "../util/math.ts"
 import { findMatches } from "./search.ts"
 
 const PERF_PATH = "./perf"

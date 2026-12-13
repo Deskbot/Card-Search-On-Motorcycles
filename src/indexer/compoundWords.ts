@@ -1,5 +1,5 @@
+import { Searchable } from "../search/searchable.ts"
 import { tokenise, } from "../search/text.ts"
-import { Searchable } from "../search/types.ts"
 import { WordSpans, addWordSpan } from "../search/word-spans.ts"
 import { englishDictionary } from "./dictionary.ts"
 

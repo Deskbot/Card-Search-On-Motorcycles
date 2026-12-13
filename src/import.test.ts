@@ -2,7 +2,7 @@ import { assertEquals } from "@std/assert"
 import { buildCardIndex } from "./indexer/buildIndex.ts"
 import { deserializeIndex, serializeIndex } from "./search/indexing.ts"
 import { findMatches } from "./search/search.ts"
-import { newSearchable } from "./search/types.ts"
+import { newSearchable } from "./search/searchable.ts"
 
 const webPermissions: Deno.PermissionOptionsObject = {
   env: false,

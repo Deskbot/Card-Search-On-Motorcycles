@@ -1,6 +1,6 @@
-import { assertEquals } from "@std/assert"
-import { newSearchable } from "../search/types.ts"
-import { compoundWordSpans, KnownWords } from "./compoundWords.ts"
+import { assertEquals } from "@std/assert";
+import { newSearchable } from "../search/searchable.ts";
+import { compoundWordSpans, KnownWords } from "./compoundWords.ts";
 
 /**
  * Known words for a test, in place of the words of every card name, archetype names and the English dictionary.

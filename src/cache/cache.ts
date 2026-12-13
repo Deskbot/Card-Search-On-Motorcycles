@@ -1,6 +1,6 @@
 import { buildCardIndex } from "../indexer/buildIndex.ts"
 import { deserializeIndex, Index, INDEX_FILE_VERSION, IndexFile, serializeIndex } from "../search/indexing.ts"
-import { newSearchable, Searchable } from "../search/types.ts"
+import { newSearchable, Searchable } from "../search/searchable.ts"
 import { fetchYgoProCards } from "../ygopro/ygopro.ts"
 
 export const DEFAULT_CACHE_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000 // 7 days

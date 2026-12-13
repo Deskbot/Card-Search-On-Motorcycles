@@ -1,6 +1,6 @@
-import { assertEquals } from "@std/assert/equals"
 import { assertThrows } from "@std/assert"
-import { median, percentile } from "./math.ts"
+import { assertEquals } from "@std/assert/equals"
+import { median, percentile } from "../util/math.ts"
 
 Deno.test(async function median_evenLength() {
     assertEquals(median([1,2,3,4]), 2.5)

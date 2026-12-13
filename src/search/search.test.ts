@@ -3,7 +3,7 @@ import { defaultFetchIndexSources, loadCardIndex } from "../cache/cache.ts"
 import { CACHE_MAX_AGE, CLI_ARCHETYPE_CACHE_FILE, CLI_CACHE_FILE } from "../testing-config.ts"
 import { Index } from "./indexing.ts"
 import { debugInfoToString, findMatchesWithDebug } from "./search.ts"
-import { Searchable } from "./types.ts"
+import { Searchable } from "./searchable.ts"
 
 const debug = true
 

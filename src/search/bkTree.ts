@@ -1,6 +1,7 @@
-import { shuffle, sortedArray, SortedArray } from "../util/array.ts"
+import { shuffle } from "../util/array.ts"
 import { seededRandom } from "../util/random.ts"
-import { boundedLevenshtein, levenshtein } from "./text.ts"
+import { SortedArray, sortedArray } from "../util/sorted-array.ts"
+import { boundedLevenshtein, levenshtein } from "./levenshtein.ts"
 
 export type BKTreeNode = {
   word: string

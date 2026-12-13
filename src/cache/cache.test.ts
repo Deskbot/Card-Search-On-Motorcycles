@@ -1,6 +1,6 @@
 import { assertEquals } from "@std/assert"
 import { INDEX_FILE_VERSION } from "../search/indexing.ts"
-import { newSearchable } from "../search/types.ts"
+import { newSearchable } from "../search/searchable.ts"
 import { IndexSources, loadCardIndex, loadIndexSources, readIndexCache } from "./cache.ts"
 
 const sources: IndexSources = {
