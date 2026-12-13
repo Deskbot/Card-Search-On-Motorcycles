@@ -3,8 +3,8 @@ import { Index } from "../search/indexing.ts"
 import { generateNgrams } from "../search/ngrams.ts"
 import { NGRAM_SIZE } from "../search/search-config.ts"
 import { buildTrie } from "../search/trie.ts"
-import { mergeWordSpans } from "../search/text.ts"
 import { Searchable } from "../search/types.ts"
+import { mergeWordSpans } from "../search/word-spans.ts"
 import { buildKnownWords, compoundWordSpans } from "./compoundWords.ts"
 
 /**

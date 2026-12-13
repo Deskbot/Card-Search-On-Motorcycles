@@ -1,6 +1,7 @@
-import { englishDictionary } from "./dictionary.ts"
-import { addWordSpan, tokenise, WordSpans } from "../search/text.ts"
+import { tokenise, } from "../search/text.ts"
 import { Searchable } from "../search/types.ts"
+import { WordSpans, addWordSpan } from "../search/word-spans.ts"
+import { englishDictionary } from "./dictionary.ts"
 
 /** Shortest part a compound word may be split into, so that words like "a" and "of" don't cause spurious splits. */
 const MIN_SPLIT_PART_LENGTH = 3

@@ -1,4 +1,5 @@
-import { getWordSpans, initialise, normalise, WordSpans } from "./text.ts"
+import { initialise, normalise } from "./text.ts"
+import { getWordSpans, WordSpans } from "./word-spans.ts"
 
 export type Searchable = {
   id: number

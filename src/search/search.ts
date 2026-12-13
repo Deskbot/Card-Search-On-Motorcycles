@@ -3,9 +3,10 @@ import { searchBKTree } from "./bkTree.ts"
 import { Index } from "./indexing.ts"
 import { generateNgrams } from "./ngrams.ts"
 import { MAX_BK_DISTANCE, MAX_NEW_GROUP_CARDS, MIN_INITIALS_LENGTH, NGRAM_SIZE, RESULTS_LIMIT } from "./search-config.ts"
-import { normalise, spansOfWord, tokeniseOrdered, WordSpan } from "./text.ts"
+import { normalise, tokeniseOrdered } from "./text.ts"
 import { searchTrie } from "./trie.ts"
 import { Searchable } from "./types.ts"
+import { spansOfWord, WordSpan } from "./word-spans.ts"
 
 export type SearchDebugInfo = {
   query: string

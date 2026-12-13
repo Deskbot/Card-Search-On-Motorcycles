@@ -1,5 +1,6 @@
 import { assertEquals } from "@std/assert"
-import { boundedLevenshtein, getWordSpans, levenshtein, mergeWordSpans, spansOfWord, tokeniseOrdered } from "./text.ts"
+import { boundedLevenshtein, levenshtein, tokeniseOrdered } from "./text.ts"
+import { getWordSpans, mergeWordSpans, spansOfWord } from "./word-spans.ts"
 
 Deno.test(function tokenSpans_repeatedWords() {
   assertEquals(getWordSpans("Big Wave Small Wave"), {
