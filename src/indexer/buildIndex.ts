@@ -4,7 +4,7 @@ import { NGRAM_SIZE } from "../search/search-config.ts"
 import { CardName, newSearchable, Searchable } from "../search/searchable.ts"
 import { generateNgrams } from "../search/text.ts"
 import { buildTrie } from "../search/trie.ts"
-import { addWordSpan } from "../search/word-spans.ts"
+import { addWordSpans } from "../search/word-spans.ts"
 import { buildKnownWords, compoundWordSpans } from "./compoundWords.ts"
 
 /**
@@ -20,7 +20,7 @@ export function buildCardIndex(cardNames: Iterable<CardName>, additionalWords: I
   const words = new Map<string, Searchable[]>()
   const ngrams = new Map<string, Searchable[]>()
   const allWords = new Set<string>()
-  const cards: Map<number, Searchable> = new Map()
+  const cards = new Map<number, Searchable>()
 
   // Compound words can only be split once we know the vocabulary of every card name, so make every card first.
   // They are made here, rather than taken from the caller, so that adding the split words changes no one else's objects.
@@ -29,9 +29,7 @@ export function buildCardIndex(cardNames: Iterable<CardName>, additionalWords: I
 
   for (const card of searchables) {
     // Add the parts of compound words before the card's words are indexed, so that the parts are indexed too.
-    for (const span of Object.values(compoundWordSpans(card, knownWords)).flat()) {
-      addWordSpan(card.wordSpans, span)
-    }
+    addWordSpans(card.wordSpans, compoundWordSpans(card, knownWords))
 
     const exactList = exact.get(card.norm) ?? []
     exactList.push(card)

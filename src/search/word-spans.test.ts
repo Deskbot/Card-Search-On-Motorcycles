@@ -1,6 +1,6 @@
 import { assertEquals } from "@std/assert"
 import { tokeniseOrdered } from "./text.ts"
-import { generateWordSpans, spansOfWord } from "./word-spans.ts"
+import { addWordSpans, generateWordSpans, spansOfWord } from "./word-spans.ts"
 
 Deno.test(function tokenSpans_repeatedWords() {
   assertEquals(generateWordSpans("Big Wave Small Wave"), {
@@ -48,4 +48,17 @@ Deno.test(function getWordSpans_objectMemberName_recordedAsWord() {
 Deno.test(function spansOfWord_objectMemberName_undefined() {
   assertEquals(spansOfWord(generateWordSpans("Dark Magician"), "constructor"), undefined)
   assertEquals(spansOfWord(generateWordSpans("Dark Magician"), "toString"), undefined)
+})
+
+Deno.test(function addWordSpans_sharedWord_appendsInPlaceAndLeavesAdditionsUnchanged() {
+  const spans = generateWordSpans("Big Wave")
+  const additions = { wave: [{ word: "wave", start: 1.5, end: 2 }] }
+
+  addWordSpans(spans, additions)
+
+  assertEquals(spans, {
+    big: [{ word: "big", start: 0, end: 1 }],
+    wave: [{ word: "wave", start: 1, end: 2 }, { word: "wave", start: 1.5, end: 2 }],
+  })
+  assertEquals(additions, { wave: [{ word: "wave", start: 1.5, end: 2 }] })
 })

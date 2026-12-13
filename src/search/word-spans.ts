@@ -30,6 +30,17 @@ export function addWordSpan(spans: WordSpans, span: WordSpan): void {
 }
 
 /**
+ * Adds every span of the additions to the spans, changing the spans in place.
+ */
+export function addWordSpans(spans: WordSpans, additions: WordSpans): void {
+  for (const word in additions) {
+    for (const span of additions[word]) {
+      addWordSpan(spans, span)
+    }
+  }
+}
+
+/**
  * Splits a string into a list of word spans.
  * Counts hyphenated words both as a single word and as separate words.
  */
