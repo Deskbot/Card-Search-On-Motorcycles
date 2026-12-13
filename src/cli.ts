@@ -18,11 +18,11 @@ const ANSI_CURSOR_HOME = "\x1b[H"
 async function main() {
   let query = ""
   const index = await loadCardIndex({
+    archetypeCacheFile: CLI_ARCHETYPE_CACHE_FILE,
     cardDataCacheFile: CLI_CACHE_FILE,
     indexCacheFile: CLI_INDEX_CACHE_FILE,
     indexGzipCacheFile: CLI_INDEX_CACHE_GZIP,
     fetchIndexSources: defaultFetchIndexSources,
-    archetypeCacheFile: CLI_ARCHETYPE_CACHE_FILE,
   })
 
   await render(query, index)

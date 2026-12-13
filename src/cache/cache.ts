@@ -34,10 +34,6 @@ export type LoadCardIndexOptions =
     fetchIndexSources?: () => Promise<IndexSources>
 
     cardDataCacheFile?: string
-    /**
-     * Where to cache archetype names. They are only needed to build the index,
-     * so they are kept apart from the card data, which is also served to the browser.
-     */
     archetypeCacheFile?: string
     indexCacheFile?: string
     indexGzipCacheFile?: string
