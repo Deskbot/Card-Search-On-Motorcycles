@@ -1,5 +1,5 @@
 import { assertEquals } from "@std/assert"
-import { INDEX_FILE_VERSION } from "../search/indexing.ts"
+import { INDEX_FILE_VERSION } from "../indexer/indexing.ts"
 import { newSearchable } from "../search/searchable.ts"
 import { IndexSources, loadCardIndex, loadIndexSources, readIndexCache } from "./cache.ts"
 

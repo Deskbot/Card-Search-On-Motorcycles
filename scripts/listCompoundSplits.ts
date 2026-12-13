@@ -7,8 +7,9 @@
 import { defaultFetchIndexSources, loadIndexSources } from "../src/cache/cache.ts"
 import { buildKnownWords, findCompoundSplits } from "../src/indexer/compoundWords.ts"
 import { newSearchable } from "../src/search/searchable.ts"
-import { MultiMap } from "../src/util/multi-map.ts"
+import { oneWordSpans } from "../src/search/word-spans.ts"
 import { CLI_ADDITIONAL_WORDS_CACHE_FILE, CLI_CACHE_FILE } from "../src/testing-config.ts"
+import { MultiMap } from "../src/util/multi-map.ts"
 
 const { cards: cardNames, additionalWords } = await loadIndexSources({
   cardDataCacheFile: CLI_CACHE_FILE,
@@ -22,21 +23,24 @@ const knownWords = buildKnownWords(cards, additionalWords)
 // Group card names by single word, so each word is only split once.
 const namesByWord = new MultiMap<string, string>()
 for (const card of cards) {
-  for (const [word, spans] of Object.entries(card.wordSpans)) {
-    if (spans.some((span) => span.end - span.start === 1)) {
-      namesByWord.append(word, card.name)
-    }
+  const uniqueSpans = new Set(
+    oneWordSpans(card.wordSpans)
+    .map((span) => span.word)
+  )
+  for (const word of uniqueSpans) {
+    namesByWord.append(word, card.name)
   }
 }
 
 const rows: string[] = []
-const splitsByOverlap = new Map<number, number>()
+const splitsBySharedLetters = new Map<number, number>()
 
 for (const word of [...namesByWord.keys()].sort()) {
-  for (const { left, right, overlap } of findCompoundSplits(word, knownWords)) {
-    const shared = overlap === 0 ? "" : left.slice(-overlap)
+  for (const { left, right } of findCompoundSplits(word, knownWords)) {
+    const sharedCount = left.length + right.length - word.length
+    const shared = word.slice(left.length - sharedCount, left.length)
     rows.push([word, `${left} + ${right}`, shared, namesByWord.get(word)!.join("; ")].join("\t"))
-    splitsByOverlap.set(overlap, (splitsByOverlap.get(overlap) ?? 0) + 1)
+    splitsBySharedLetters.set(sharedCount, (splitsBySharedLetters.get(sharedCount) ?? 0) + 1)
   }
 }
 
@@ -44,7 +48,7 @@ console.log(["word", "split", "shared", "cards"].join("\t"))
 console.log(rows.join("\n"))
 
 // The summary goes to stderr so it doesn't end up in a redirected table.
-const summary = [...splitsByOverlap.entries()]
+const summary = [...splitsBySharedLetters.entries()]
   .sort(([a], [b]) => a - b)
-  .map(([overlap, count]) => `${count} sharing ${overlap} letter(s)`)
+  .map(([sharedCount, count]) => `${count} sharing ${sharedCount} letter(s)`)
 console.error(`${rows.length} splits of distinct words: ${summary.join(", ")}`)

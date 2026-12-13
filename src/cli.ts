@@ -1,5 +1,5 @@
 import { defaultFetchIndexSources, loadCardIndex } from "./cache/cache.ts"
-import { Index } from "./search/indexing.ts"
+import { Index } from "./indexer/indexing.ts"
 import { debugInfoToString, findMatchesWithDebug } from "./search/search.ts"
 import { CLI_ADDITIONAL_WORDS_CACHE_FILE, CLI_CACHE_FILE, CLI_INDEX_CACHE_FILE, CLI_INDEX_CACHE_GZIP } from "./testing-config.ts"
 

@@ -41,6 +41,13 @@ export function addWordSpans(spans: WordSpans, additions: WordSpans): void {
 }
 
 /**
+ * The spans that cover one word position: single words and single hyphenated parts, not hyphenated words joined.
+ */
+export function oneWordSpans(spans: WordSpans): WordSpan[] {
+  return Object.values(spans).flat().filter(span => span.end - span.start === 1)
+}
+
+/**
  * Splits a string into a list of word spans.
  * Counts hyphenated words both as a single word and as separate words.
  */

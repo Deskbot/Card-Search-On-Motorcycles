@@ -1,7 +1,7 @@
 import { assert, assertEquals, assertNotEquals } from "@std/assert"
 import { defaultFetchIndexSources, loadCardIndex } from "../cache/cache.ts"
+import { Index } from "../indexer/indexing.ts"
 import { CACHE_MAX_AGE, CLI_ADDITIONAL_WORDS_CACHE_FILE, CLI_CACHE_FILE } from "../testing-config.ts"
-import { Index } from "./indexing.ts"
 import { debugInfoToString, findMatchesWithDebug } from "./search.ts"
 import { Searchable } from "./searchable.ts"
 
@@ -340,6 +340,23 @@ Deno.test(async function findMatches_querySplitsAdditionalWordAndEnglishWord_fin
   const results = await getMatches("watt tuna")
   assertEquals(results[0].name, "Wattuna")
 })
+// The tests above also pass without compound word splitting, as search joins adjacent query words together.
+// These type the parts in an order that joining can't answer, so they need the name to have been split.
+Deno.test(async function findMatches_secondPartThenOtherWord_findsDoomcaliberKnight() {
+  const results = await getMatches("caliber knight")
+  assertEquals(results[0].name, "Doomcaliber Knight")
+})
+
+Deno.test(async function findMatches_sharedLetterPartsReversed_findsOjamagic() {
+  const results = await getMatches("magic ojama")
+  assertEquals(results[0].name, "Ojamagic")
+})
+
+Deno.test(async function findMatches_additionalWordAndEnglishWordReversed_findsWattuna() {
+  const results = await getMatches("tuna watt")
+  assertEquals(results[0].name, "Wattuna")
+})
+
 Deno.test(async function findMatches_wordAlsoInsideOtherWords_exactNameFirst() {
   // Given many names containing "kuriboh" as part of a word (e.g. "Linkuriboh"),
   // when searching for "kuriboh",

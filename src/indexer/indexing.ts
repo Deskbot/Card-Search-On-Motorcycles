@@ -1,8 +1,8 @@
 // do not rename this file to index.ts
 
-import { BKTree, deserializeBKTree, SerializableBKTree, serializeBKTree } from "./bkTree.ts"
-import { Searchable } from "./searchable.ts"
-import { Trie } from "./trie.ts"
+import { BKTree, deserializeBKTree, SerializableBKTree, serializeBKTree } from "../search/bkTree.ts"
+import { Searchable } from "../search/searchable.ts"
+import { Trie } from "../search/trie.ts"
 
 /**
  * The version of the index file format and of how the index is built.

@@ -1,12 +1,12 @@
 import { assertEquals } from "@std/assert/equals"
 import { defaultFetchIndexSources, loadCardIndex } from "../cache/cache.ts"
-import { Index } from "../search/indexing.ts"
+import { Index } from "../indexer/indexing.ts"
 import {
-  CLI_ADDITIONAL_WORDS_CACHE_FILE,
-  CLI_CACHE_FILE,
-  CLI_CACHE_PATH,
-  CLI_INDEX_CACHE_FILE,
-  CLI_INDEX_CACHE_GZIP,
+    CLI_ADDITIONAL_WORDS_CACHE_FILE,
+    CLI_CACHE_FILE,
+    CLI_CACHE_PATH,
+    CLI_INDEX_CACHE_FILE,
+    CLI_INDEX_CACHE_GZIP,
 } from "../testing-config.ts"
 import { median, percentile } from "../util/math.ts"
 import { findMatches } from "./search.ts"
