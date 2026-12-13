@@ -1,10 +1,10 @@
 import { buildBKTree } from "../search/bkTree.ts"
 import { Index } from "../search/indexing.ts"
 import { NGRAM_SIZE } from "../search/search-config.ts"
-import { Searchable } from "../search/searchable.ts"
+import { CardName, newSearchable, Searchable } from "../search/searchable.ts"
 import { generateNgrams } from "../search/text.ts"
 import { buildTrie } from "../search/trie.ts"
-import { mergeWordSpans } from "../search/word-spans.ts"
+import { addWordSpan } from "../search/word-spans.ts"
 import { buildKnownWords, compoundWordSpans } from "./compoundWords.ts"
 
 /**
@@ -13,7 +13,7 @@ import { buildKnownWords, compoundWordSpans } from "./compoundWords.ts"
  * Browsers should load a prebuilt index with deserializeIndex instead.
  * @param archetypes Archetype names (e.g. "Watt"). Their words help split compound card words such as "Wattuna".
  */
-export function buildCardIndex(cardsData: Iterable<Searchable>, archetypes: Iterable<string> = []): Index {
+export function buildCardIndex(cardNames: Iterable<CardName>, archetypes: Iterable<string> = []): Index {
   const exact = new Map<string, Searchable[]>()
   const initials = new Map<string, Searchable[]>()
   const words = new Map<string, Searchable[]>()
@@ -21,16 +21,17 @@ export function buildCardIndex(cardsData: Iterable<Searchable>, archetypes: Iter
   const allWords = new Set<string>()
   const cards: Map<number, Searchable> = new Map()
 
-  // Compound words can only be split once we know the vocabulary of every card name.
-  // The index holds copies of the cards with the split words added, so the caller's cards are left unchanged.
-  const givenCards = [...cardsData]
-  const knownWords = buildKnownWords(givenCards, archetypes)
-  const cardList = givenCards.map((card) => ({
-    ...card,
-    wordSpans: mergeWordSpans(card.wordSpans, compoundWordSpans(card, knownWords)),
-  }))
+  // Compound words can only be split once we know the vocabulary of every card name, so make every card first.
+  // They are made here, rather than taken from the caller, so that adding the split words changes no one else's objects.
+  const searchables = Array.from(cardNames, ({ id, name }) => newSearchable(id, name))
+  const knownWords = buildKnownWords(searchables, archetypes)
 
-  for (const card of cardList) {
+  for (const card of searchables) {
+    // Add the parts of compound words before the card's words are indexed, so that the parts are indexed too.
+    for (const span of Object.values(compoundWordSpans(card, knownWords)).flat()) {
+      addWordSpan(card.wordSpans, span)
+    }
+
     const exactList = exact.get(card.norm) ?? []
     exactList.push(card)
     exact.set(card.norm, exactList)

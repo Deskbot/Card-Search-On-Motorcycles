@@ -33,7 +33,7 @@ export function addWordSpan(spans: WordSpans, span: WordSpan): void {
  * Splits a string into a list of word spans.
  * Counts hyphenated words both as a single word and as separate words.
  */
-export function getWordSpans(text: string): WordSpans {
+export function generateWordSpans(text: string): WordSpans {
   const spans: WordSpans = {}
   let position = 0
 
@@ -63,27 +63,13 @@ export function getWordSpans(text: string): WordSpans {
 }
 
 /**
- * Combines two sets of word spans into a new one, leaving both unchanged.
- */
-export function mergeWordSpans(a: WordSpans, b: WordSpans): WordSpans {
-  const merged: WordSpans = {}
-  for (const spans of [a, b]) {
-    for (const wordSpans of Object.values(spans)) {
-      for (const span of wordSpans) {
-        addWordSpan(merged, span)
-      }
-    }
-  }
-  return merged
-}
-
-
-/**
  * The spans of a word, or undefined if the word isn't in them.
  * Word spans are plain objects, so a word such as "constructor" would otherwise find an inherited member of Object.
  * Look words up with this (or Object.hasOwn) rather than by indexing.
  */
 export function spansOfWord(spans: WordSpans, word: string): WordSpan[] | undefined {
-  return Object.hasOwn(spans, word) ? spans[word] : undefined
+  return Object.hasOwn(spans, word)
+    ? spans[word]
+    : undefined
 }
 

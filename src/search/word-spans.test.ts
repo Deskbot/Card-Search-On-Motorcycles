@@ -1,9 +1,9 @@
 import { assertEquals } from "@std/assert"
 import { tokeniseOrdered } from "./text.ts"
-import { getWordSpans, mergeWordSpans, spansOfWord } from "./word-spans.ts"
+import { generateWordSpans, spansOfWord } from "./word-spans.ts"
 
 Deno.test(function tokenSpans_repeatedWords() {
-  assertEquals(getWordSpans("Big Wave Small Wave"), {
+  assertEquals(generateWordSpans("Big Wave Small Wave"), {
     big: [{ word: "big", start: 0, end: 1 }],
     wave: [
       { word: "wave", start: 1, end: 2 },
@@ -14,7 +14,7 @@ Deno.test(function tokenSpans_repeatedWords() {
 })
 
 Deno.test(function tokenSpans_hyphenAliasesCoverSplitWords() {
-  assertEquals(getWordSpans("Super-Nimble Mega Hamster"), {
+  assertEquals(generateWordSpans("Super-Nimble Mega Hamster"), {
     "supernimble": [{ word: "supernimble", start: 0, end: 2 }],
     "super": [{ word: "super", start: 0, end: 1 }],
     "nimble": [{ word: "nimble", start: 1, end: 2 }],
@@ -24,7 +24,7 @@ Deno.test(function tokenSpans_hyphenAliasesCoverSplitWords() {
 })
 
 Deno.test(function tokenSpans_multipleHyphens() {
-  assertEquals(getWordSpans("Mecha-Thunder-King"), {
+  assertEquals(generateWordSpans("Mecha-Thunder-King"), {
     mecha: [{ word: "mecha", start: 0, end: 1 }],
     thunder: [{ word: "thunder", start: 1, end: 2 }],
     king: [{ word: "king", start: 2, end: 3 }],
@@ -42,21 +42,10 @@ Deno.test(function tokeniseOrdered_preservesRepeatedQueryWords() {
 
 Deno.test(function getWordSpans_objectMemberName_recordedAsWord() {
   // "constructor" is also an inherited member of every plain object, which must not be mistaken for its spans.
-  assertEquals(getWordSpans("Gadget Constructor")["constructor"], [{ word: "constructor", start: 1, end: 2 }])
+  assertEquals(generateWordSpans("Gadget Constructor")["constructor"], [{ word: "constructor", start: 1, end: 2 }])
 })
 
 Deno.test(function spansOfWord_objectMemberName_undefined() {
-  assertEquals(spansOfWord(getWordSpans("Dark Magician"), "constructor"), undefined)
-  assertEquals(spansOfWord(getWordSpans("Dark Magician"), "toString"), undefined)
-})
-
-Deno.test(function mergeWordSpans_sharedWord_combinesWithoutChangingEither() {
-  const a = getWordSpans("Big Wave")
-  const b = { wave: [{ word: "wave", start: 1.5, end: 2 }] }
-
-  const merged = mergeWordSpans(a, b)
-
-  assertEquals(merged["wave"], [{ word: "wave", start: 1, end: 2 }, { word: "wave", start: 1.5, end: 2 }])
-  assertEquals(a["wave"], [{ word: "wave", start: 1, end: 2 }])
-  assertEquals(b["wave"], [{ word: "wave", start: 1.5, end: 2 }])
+  assertEquals(spansOfWord(generateWordSpans("Dark Magician"), "constructor"), undefined)
+  assertEquals(spansOfWord(generateWordSpans("Dark Magician"), "toString"), undefined)
 })

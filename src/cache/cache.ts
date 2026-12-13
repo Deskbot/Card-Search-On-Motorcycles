@@ -1,6 +1,6 @@
 import { buildCardIndex } from "../indexer/buildIndex.ts"
 import { deserializeIndex, Index, INDEX_FILE_VERSION, IndexFile, serializeIndex } from "../search/indexing.ts"
-import { newSearchable, Searchable } from "../search/searchable.ts"
+import { CardName, newCardName } from "../search/searchable.ts"
 import { fetchYgoProCards } from "../ygopro/ygopro.ts"
 
 export const DEFAULT_CACHE_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000 // 7 days
@@ -27,7 +27,7 @@ export type LoadCardIndexOptions =
   & CacheReadOptions
   & {
     /** Cards to index. Takes precedence over cached or fetched cards. */
-    cards?: Searchable[]
+    cards?: CardName[]
     /** Archetype names to use when splitting compound words. Takes precedence over cached or fetched ones. */
     archetypes?: string[]
     /** Fetches the cards and archetype names when either isn't given or cached. */
@@ -44,7 +44,7 @@ export type LoadCardIndexOptions =
  * Both come from the same card database, so they are fetched together to download it only once.
  */
 export type IndexSources = {
-  cards: Searchable[]
+  cards: CardName[]
   /** Archetype names, e.g. "Watt". @see buildCardIndex */
   archetypes: string[]
 }
@@ -69,7 +69,7 @@ export async function defaultFetchIndexSources(): Promise<IndexSources> {
   }
 
   return {
-    cards: data.cards.map((card) => newSearchable(card.id, card.name)),
+    cards: data.cards.map((card) => newCardName(card.id, card.name)),
     archetypes: [...archetypes].sort(),
   }
 }
@@ -112,15 +112,14 @@ export async function loadIndexSources(options: LoadCardIndexOptions): Promise<I
 /**
  * Reads the cached cards, or undefined if there is no up-to-date cache.
  */
-async function readCachedCards(options: LoadCardIndexOptions): Promise<Searchable[] | undefined> {
+async function readCachedCards(options: LoadCardIndexOptions): Promise<CardName[] | undefined> {
   if (options.cardDataCacheFile === undefined) {
     return undefined
   }
-  const cache = await readCache<Searchable>(options.cardDataCacheFile, options)
+  const cache = await readCache<CardName>(options.cardDataCacheFile, options)
 
-  // Rebuild each card from its id and name rather than trusting the cached derived fields (norm, word spans, etc.),
-  // so that changes to how cards are tokenised take effect without needing to re-fetch the card data.
-  return cache?.cards.map((card) => newSearchable(card.id, card.name))
+  // Keep only the id and name: caches written by older versions also hold fields derived from them.
+  return cache?.cards.map((card) => newCardName(card.id, card.name))
 }
 
 /**
