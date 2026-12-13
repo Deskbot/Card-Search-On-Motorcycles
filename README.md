@@ -107,8 +107,16 @@ Install Deno.
 
 ### Run tests
 
+This skips the performance tests, to keep it quick.
+
 ```sh
-deno test --parallel --allow-read --allow-write --allow-net
+deno task test
+```
+
+### Run performance tests
+
+```sh
+deno task perf
 ```
 
 ### CLI Tool

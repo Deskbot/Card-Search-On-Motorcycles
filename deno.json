@@ -31,7 +31,7 @@
     "cli":         "deno run             --allow-read --allow-write --allow-net                         ./src/cli.ts",
     "perf":        "deno test            --allow-read --allow-write --allow-net                         ./src/search/performance.test.ts",
     "splits":      "deno run             --allow-read --allow-write --allow-net                         ./scripts/listCompoundSplits.ts",
-    "publish-npm": "deno run             --allow-read --allow-write             --allow-run --allow-env ./scripts/buildNpm.ts && deno task test && npm publish ./npm",
-    "test":        "deno test --parallel --allow-read --allow-write --allow-net --allow-run                                   && deno check"
+    "publish-npm": "deno run             --allow-read --allow-write             --allow-run --allow-env ./scripts/buildNpm.ts                   && deno task test && npm publish ./npm",
+    "test":        "deno test --parallel --allow-read --allow-write --allow-net --allow-run             --ignore=src/search/performance.test.ts && deno check"
   }
 }
