@@ -2,7 +2,7 @@
 // Changing a setting marked "index" also means building the index again: increase INDEX_FILE_VERSION.
 
 /** How many cards a search returns, best first, unless the caller asks for a different number. */
-export const RESULTS_LIMIT = 8
+export const DEFAULT_RESULTS_LIMIT = 8
 
 /**
  * The most typos forgiven in a typed word: each missing, extra or wrong letter counts as one.
@@ -12,7 +12,7 @@ export const RESULTS_LIMIT = 8
 export const MAX_BK_DISTANCE = 2
 
 /**
- * How many letters must be typed before they are also read as a card's initials, e.g. "bew" for "Blue-Eyes White".
+ * How many letters must be typed before they are also read as a card's initials, e.g. "rda" for "Red Dragon Archfiend".
  * Lower lets shorter initials work, but then ordinary short typing is answered with cards matched by initials first.
  */
 export const MIN_INITIALS_LENGTH = 3
@@ -42,13 +42,13 @@ export const MAX_NEW_GROUP_CARDS = 3
  * The shortest part a card name's word may be split into. (index)
  * Lower finds cards by shorter parts, but splits more words by accident. At 4, "air" no longer finds "Airknight".
  */
-export const MIN_COMPOUND_PART_LENGTH = 3
+export const MIN_GAME_WORD_COMPOUND_PART_LENGTH = 3
 
 /**
  * The shortest part allowed when only the English dictionary knows it, not the game. (index)
  * The dictionary is full of short words, so lower makes typing e.g. "ant" or "ion" find many unrelated cards.
  */
-export const MIN_COMPOUND_DICTIONARY_PART_LENGTH = 4
+export const MIN_DICTIONARY_COMPOUND_PART_LENGTH = 4
 
 /**
  * The most letters the two parts may share where they join, as "ojama" and "magic" share "ma" in "Ojamagic". (index)
@@ -64,5 +64,6 @@ export const MIN_COMPOUND_SHARED_PART_LENGTH = 4
  * 60 and 70 each add rarer ones. (index)
  * This decides which card name words stay whole, and which parts they may be split into. Adding rarer groups knows more
  * words, so fewer names are split. Removing them splits ordinary words, e.g. typing "bee" would find "Honeybee".
+ * These levels are defined by and used with @see import("wordlist-english")
  */
 export const COMPOUND_DICTIONARY_LEVELS = [10, 20, 35, 40, 50]

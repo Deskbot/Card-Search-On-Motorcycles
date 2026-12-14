@@ -1,4 +1,4 @@
-import { MAX_BK_DISTANCE, MAX_NEW_GROUP_CARDS, MIN_INITIALS_LENGTH, NGRAM_SIZE, RESULTS_LIMIT } from "../config.ts"
+import { DEFAULT_RESULTS_LIMIT, MAX_BK_DISTANCE, MAX_NEW_GROUP_CARDS, MIN_INITIALS_LENGTH, NGRAM_SIZE } from "../config.ts"
 import { Index } from "../indexer/indexing.ts"
 import { knownAbbreviations } from "./abbreviations.ts"
 import { searchBKTree } from "./bkTree.ts"
@@ -83,7 +83,7 @@ export function findMatches(
   query: string,
   index: Index,
   filter?: (card: Searchable) => boolean,
-  limit: number = RESULTS_LIMIT,
+  limit: number = DEFAULT_RESULTS_LIMIT,
 ): Searchable[] {
   return findMatchesWithDebug(query, index, filter, limit).results
 }
@@ -95,7 +95,7 @@ export function findMatchesWithDebug(
   query: string,
   index: Index,
   filter?: (card: Searchable) => boolean,
-  limit: number = RESULTS_LIMIT,
+  limit: number = DEFAULT_RESULTS_LIMIT,
 ): { results: Searchable[]; debug: SearchDebugInfo }
 {
   if (!Number.isInteger(limit) || limit < 1) {

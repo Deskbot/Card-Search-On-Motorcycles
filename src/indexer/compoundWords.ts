@@ -1,8 +1,8 @@
 import {
   MAX_COMPOUND_SHARED_LETTERS,
-  MIN_COMPOUND_DICTIONARY_PART_LENGTH,
-  MIN_COMPOUND_PART_LENGTH,
   MIN_COMPOUND_SHARED_PART_LENGTH,
+  MIN_DICTIONARY_COMPOUND_PART_LENGTH,
+  MIN_GAME_WORD_COMPOUND_PART_LENGTH,
 } from "../config.ts"
 import { Searchable } from "../search/searchable.ts"
 import { tokenise } from "../search/text.ts"
@@ -80,7 +80,7 @@ export function findCompoundSplits(word: string, knownWords: KnownWords): Compou
  * Finds the ways to read a word as two known words that share the given number of letters.
  */
 function splitsSharing(word: string, shared: number, knownWords: KnownWords): CompoundSplit[] {
-  const minLength = shared === 0 ? MIN_COMPOUND_PART_LENGTH : MIN_COMPOUND_SHARED_PART_LENGTH
+  const minLength = shared === 0 ? MIN_GAME_WORD_COMPOUND_PART_LENGTH : MIN_COMPOUND_SHARED_PART_LENGTH
 
   const splits: CompoundSplit[] = []
   for (let leftEnd = minLength; leftEnd < word.length; leftEnd++) {
@@ -101,7 +101,7 @@ function isKnownPart(part: string, minLength: number, knownWords: KnownWords): b
     return false
   }
   return knownWords.gameWords.has(part)
-    || (part.length >= MIN_COMPOUND_DICTIONARY_PART_LENGTH && knownWords.dictionary.has(part))
+    || (part.length >= MIN_DICTIONARY_COMPOUND_PART_LENGTH && knownWords.dictionary.has(part))
 }
 
 /**
