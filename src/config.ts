@@ -39,31 +39,36 @@ export const MAX_NEW_GROUP_CARDS = 3
 // never split, so typing "word" doesn't find "Password".
 
 /**
- * The shortest part a card name's word may be split into. (index)
+ * The shortest either part may be when the two parts share no letters, as in "air" + "knight". (index)
  * Lower finds cards by shorter parts, but splits more words by accident. At 4, "air" no longer finds "Airknight".
  */
-export const MIN_GAME_WORD_COMPOUND_PART_LENGTH = 3
+export const MIN_COMPOUND_PART_LENGTH = 3
 
 /**
- * The shortest part allowed when only the English dictionary knows it, not the game. (index)
+ * The shortest either part may be when the two parts share letters. (index)
+ * Short words overlap by accident very often, so lower makes e.g. "nuts" find "Doom Donuts" ("don" + "nuts").
+ */
+export const MIN_COMPOUND_WITH_OVERLAP_PART_LENGTH = 4
+
+/**
+ * A stricter shortest length for a part that only the English dictionary knows, not the game. (index)
  * The dictionary is full of short words, so lower makes typing e.g. "ant" or "ion" find many unrelated cards.
  */
 export const MIN_DICTIONARY_COMPOUND_PART_LENGTH = 4
 
 /**
  * The most letters the two parts may share where they join, as "ojama" and "magic" share "ma" in "Ojamagic". (index)
+ * Sharing is only tried for words that can't be split without it.
  * At 0, typing both words of such a name is much less likely to find it. Higher finds more accidental parts.
  */
 export const MAX_COMPOUND_SHARED_LETTERS = 2
 
-/** The shortest part allowed when the parts share letters, as short parts overlap by accident very often. (index) */
-export const MIN_COMPOUND_SHARED_PART_LENGTH = 4
-
 /**
  * Which English words count as words, grouped by how common they are: 10 holds the commonest, and 20, 35, 40, 50, 55,
  * 60 and 70 each add rarer ones. (index)
- * This decides which card name words stay whole, and which parts they may be split into. Adding rarer groups knows more
- * words, so fewer names are split. Removing them splits ordinary words, e.g. typing "bee" would find "Honeybee".
+ * This decides which card name words stay whole, and which parts they may be split into. Adding rarer groups keeps more
+ * names whole, but also accepts rarer words as parts. Removing them splits ordinary words, e.g. typing "bee" would find
+ * "Honeybee".
  * These levels are defined by and used with @see import("wordlist-english")
  */
 export const COMPOUND_DICTIONARY_LEVELS = [10, 20, 35, 40, 50]

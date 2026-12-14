@@ -1,8 +1,8 @@
 import {
   MAX_COMPOUND_SHARED_LETTERS,
-  MIN_COMPOUND_SHARED_PART_LENGTH,
+  MIN_COMPOUND_PART_LENGTH,
+  MIN_COMPOUND_WITH_OVERLAP_PART_LENGTH,
   MIN_DICTIONARY_COMPOUND_PART_LENGTH,
-  MIN_GAME_WORD_COMPOUND_PART_LENGTH,
 } from "../config.ts"
 import { Searchable } from "../search/searchable.ts"
 import { tokenise } from "../search/text.ts"
@@ -64,24 +64,23 @@ export function findCompoundSplits(word: string, knownWords: KnownWords): Compou
 
   // Splits that share letters are only a fallback for words with no clean split. Otherwise a plural "s" shared between
   // the parts produces junk alongside the clean split, e.g. "lakes" + "side" next to "lake" + "side".
-  const cleanSplits = splitsSharing(word, 0, knownWords)
+  const cleanSplits = splitsSharing(word, 0, MIN_COMPOUND_PART_LENGTH, knownWords)
   if (cleanSplits.length > 0) {
     return cleanSplits
   }
 
   const sharedSplits: CompoundSplit[] = []
   for (let shared = 1; shared <= MAX_COMPOUND_SHARED_LETTERS; shared++) {
-    sharedSplits.push(...splitsSharing(word, shared, knownWords))
+    sharedSplits.push(...splitsSharing(word, shared, MIN_COMPOUND_WITH_OVERLAP_PART_LENGTH, knownWords))
   }
   return sharedSplits
 }
 
 /**
  * Finds the ways to read a word as two known words that share the given number of letters.
+ * @param minLength The shortest either word may be.
  */
-function splitsSharing(word: string, shared: number, knownWords: KnownWords): CompoundSplit[] {
-  const minLength = shared === 0 ? MIN_GAME_WORD_COMPOUND_PART_LENGTH : MIN_COMPOUND_SHARED_PART_LENGTH
-
+function splitsSharing(word: string, shared: number, minLength: number, knownWords: KnownWords): CompoundSplit[] {
   const splits: CompoundSplit[] = []
   for (let leftEnd = minLength; leftEnd < word.length; leftEnd++) {
     const left = word.slice(0, leftEnd)
