@@ -78,7 +78,7 @@ export function debugInfoToString(info: SearchDebugInfo): string {
 export function findMatches(
   query: string,
   index: Index,
-  filter?: (card: Searchable) => boolean,
+  filter: (card: Searchable) => boolean = () => true,
 ): Searchable[] {
   return findMatchesWithDebug(query, index, filter).results
 }
@@ -89,23 +89,21 @@ export function findMatches(
 export function findMatchesWithDebug(
   query: string,
   index: Index,
-  filter?: (card: Searchable) => boolean,
+  filter: (card: Searchable) => boolean = () => true,
 ): { results: Searchable[]; debug: SearchDebugInfo }
 {
   const { cards, exact, initials, ngrams } = index
   const debug = initSearchDebugInfo(query)
 
   const queryNorm = normalise(query)
-  const isWanted = filter ?? (() => true)
 
   // Maintain ordered results in an array. A separate Set is only used for fast duplicate detection,
   // not as the data structure that determines result order.
   const results: Searchable[] = []
   const resultSet = new Set<number>()
-  // Every stage adds its results through here, so that none of them can bypass the filter.
   const append = (card: Searchable) => {
     const key = card.id
-    if (resultSet.has(key) || results.length >= RESULTS_LIMIT || !isWanted(card)) {
+    if (resultSet.has(key) || results.length >= RESULTS_LIMIT || !filter(card)) {
       return
     }
     resultSet.add(key)
@@ -147,7 +145,7 @@ export function findMatchesWithDebug(
 
   // 4. Fuzzy matching.
   if (resultSet.size < RESULTS_LIMIT) {
-    fuzzyMatching(query, index, resultSet, append, isWanted, debug)
+    fuzzyMatching(query, index, resultSet, append, filter, debug)
   }
 
   // 5. N-gram matches for partial substring matches.
@@ -176,7 +174,7 @@ function fuzzyMatching(
   index: Index,
   resultSet: Set<number>,
   append: (card: Searchable) => void,
-  isWanted: (card: Searchable) => boolean,
+  filter: (card: Searchable) => boolean,
   debug: SearchDebugInfo,
 ) {
   const { words, wordTree, wordTrie } = index
@@ -195,15 +193,6 @@ function fuzzyMatching(
       fuzzyResults.set(key, scores)
     }
     return scores
-  }
-
-  /**
-   * Whether the filter rejects a card. Candidates are checked as they are found, rather than only when they become
-   * results, because collecting stops once there are enough: unwanted cards would take the place of wanted ones.
-   * Existing candidates have already been checked, which saves calling a filter that may be slow.
-   */
-  function isRejected(card: Searchable): boolean {
-    return !fuzzyResults.has(card.id) && !isWanted(card)
   }
 
   /**
@@ -236,7 +225,9 @@ function fuzzyMatching(
       }
       cardsFromQueryWord.add(card.id)
 
-      if (isRejected(card)) {
+      // Check candidates as they are found, not only when they become results. Collecting stops once there are enough,
+      // so unwanted cards would take the place of wanted ones.
+      if (!filter(card)) {
         continue
       }
 
@@ -277,7 +268,7 @@ function fuzzyMatching(
         if (noNewCards && !fuzzyResults.has(card.id)) {
           continue
         }
-        if (isRejected(card)) {
+        if (!filter(card)) {
           continue
         }
 
@@ -315,7 +306,7 @@ function fuzzyMatching(
         if (noNewCards && !fuzzyResults.has(card.id)) {
           continue
         }
-        if (isRejected(card)) {
+        if (!filter(card)) {
           continue
         }
 
