@@ -445,17 +445,21 @@ Deno.test(async function findMatches_filterRejectsBetterMatches_stillFillsResult
   assert(results.every((card) => card.name.startsWith("Darklord")))
 })
 
-Deno.test(async function findMatches_filterRejectsJoinedWordMatches_findsOtherJoinedWordMatches() {
-  // Given a stray space, so that Darklord cards are only found by joining the typed words,
-  // and only a few cards may be added that way
+Deno.test(async function findMatches_whenFiltering_ignoredCardsDontAffectLimitOnNumberOfGroupMatches() {
+  // "d arklord" only finds Darklord cards by reading the two typed words as one: a "group" match.
+  // A search adds at most MAX_NEW_GROUP_CARDS cards this way, although there are many more Darklord cards.
   const isDarklord = (card: Searchable) => "darklord" in card.wordSpans
-  const unfiltered = (await getMatches("d arklord")).filter(isDarklord)
-  assertEquals(unfiltered.length, MAX_NEW_GROUP_CARDS)
 
-  // When the filter rejects the ones that were added,
-  // then they don't use up the allowance, and other Darklord cards are added instead
-  const rejectedIds = new Set(unfiltered.map((card) => card.id))
-  const filtered = (await getMatches("d arklord", (card) => !rejectedIds.has(card.id))).filter(isDarklord)
-  assertEquals(filtered.length, MAX_NEW_GROUP_CARDS)
-  assert(filtered.every((card) => !rejectedIds.has(card.id)))
+  // Given a search without a filter, which finds as many Darklord cards as the limit allows
+  const firstDarklords = (await getMatches("d arklord")).filter(isDarklord)
+  assertEquals(firstDarklords.length, MAX_NEW_GROUP_CARDS)
+
+  // When searching again with a filter that ignores those cards
+  const ignoredIds = new Set(firstDarklords.map((card) => card.id))
+  const results = await getMatches("d arklord", (card) => !ignoredIds.has(card.id))
+
+  // Then the ignored cards don't count towards the limit, so just as many other Darklord cards are found
+  const otherDarklords = results.filter(isDarklord)
+  assertEquals(otherDarklords.length, MAX_NEW_GROUP_CARDS)
+  assert(otherDarklords.every((card) => !ignoredIds.has(card.id)))
 })
