@@ -25,8 +25,8 @@ function loadTestIndex(): Promise<Index> {
   return testIndex
 }
 
-async function getMatches(query: string): Promise<Searchable[]> {
-  const matches = findMatchesWithDebug(query, await loadTestIndex())
+async function getMatches(query: string, filter?: (card: Searchable) => boolean): Promise<Searchable[]> {
+  const matches = findMatchesWithDebug(query, await loadTestIndex(), filter)
 
   if (debug) {
     console.info("Debug Info:", matches.debug.query)
@@ -305,4 +305,34 @@ Deno.test(async function repeated_word_whole_whole() {
 Deno.test(async function custom_cydra() {
   const results = await getMatches("cydra")
   assertEquals(results[0].name, "Cyber Dragon")
+})
+
+// Each of these queries finds its card at a different stage of the search.
+for (const [stage, query, name] of [
+  ["exactName", "dark magician", "Dark Magician"],
+  ["abbreviation", "cydra", "Cyber Dragon"],
+  ["initials", "redmd", "Red-Eyes Darkness Metal Dragon"],
+  ["wholeWord", "ryko", "Ryko, Lightsworn Hunter"],
+  ["prefix", "misce", "Miscellaneousaurus"],
+  ["typo", "card troper", "Card Trooper"],
+  ["ngrams", "nterpl", "Interplanetarypurplythorny Beast"],
+]) {
+  Deno.test(`findMatches_filterRejectsCardFoundBy_${stage}_leavesItOut`, async () => {
+    // Given the search finds the card when there is no filter
+    const unfiltered = await getMatches(query)
+    assert(unfiltered.some((card) => card.name === name), `${name} should be found without a filter`)
+
+    // When the filter rejects that card, then it isn't found
+    const filtered = await getMatches(query, (card) => card.name !== name)
+    assert(filtered.every((card) => card.name !== name), `${name} should have been filtered out`)
+  })
+}
+
+Deno.test(async function findMatches_filterRejectsBetterMatches_stillFillsResults() {
+  // Given far more cards have the whole word "dark" than are shown, and "Darklord" cards only match it as a prefix,
+  // when the filter only accepts Darklord cards,
+  // then the rejected cards don't use up the room for candidates, and the results are all Darklord cards.
+  const results = await getMatches("dark", (card) => card.name.startsWith("Darklord"))
+  assertEquals(results.length, 8)
+  assert(results.every((card) => card.name.startsWith("Darklord")))
 })
