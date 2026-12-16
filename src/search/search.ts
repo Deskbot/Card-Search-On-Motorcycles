@@ -181,7 +181,6 @@ function fuzzyMatching(
   const queryWords = tokeniseOrdered(query)
 
   const resultsNeeded = RESULTS_LIMIT - resultSet.size
-  let potentialCards = 0
 
   const fuzzyResults = new Map<number, FuzzyCardScores<Searchable>>()
 
@@ -231,8 +230,6 @@ function fuzzyMatching(
         continue
       }
 
-      potentialCards += 1
-
       const scores = getOrCreateFuzzyScores(card)
       recordWordMatch(scores, queryWordIndex, queryWord)
       scores.overlapTotal += 1
@@ -245,7 +242,7 @@ function fuzzyMatching(
    * (That would just increase the amount of cards we need to sort.)
    * We just want scoring info for sorting the cards we already have.
    */
-  let noNewCards = potentialCards >= resultsNeeded
+  let noNewCards = fuzzyResults.size >= resultsNeeded
 
   // 3.2 Prefix matches from the cached trie.
   const trieStart = performance.now()
@@ -272,8 +269,6 @@ function fuzzyMatching(
           continue
         }
 
-        potentialCards += 1
-
         const scores = getOrCreateFuzzyScores(card)
         recordWordMatch(scores, queryWordIndex, word)
         scores.prefixQuality += queryWord.length
@@ -282,7 +277,7 @@ function fuzzyMatching(
   }
   debug.trieTime = performance.now() - trieStart
 
-  noNewCards = potentialCards >= resultsNeeded
+  noNewCards = fuzzyResults.size >= resultsNeeded
 
   // 3.3 Fuzzy matches from the BK-tree for words that are similar to the query words.
   const bkTreeStart = performance.now()
@@ -309,8 +304,6 @@ function fuzzyMatching(
         if (!filter(card)) {
           continue
         }
-
-        potentialCards += 1
 
         const scores = getOrCreateFuzzyScores(card)
         recordWordMatch(scores, queryWordIndex, word)
