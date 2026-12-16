@@ -82,7 +82,7 @@ export function debugInfoToString(info: SearchDebugInfo): string {
 export function findMatches(
   query: string,
   index: Index,
-  filter?: (card: Searchable) => boolean,
+  filter: (card: Searchable) => boolean = () => true,
   limit: number = DEFAULT_RESULTS_LIMIT,
 ): Searchable[] {
   return findMatchesWithDebug(query, index, filter, limit).results
@@ -94,7 +94,7 @@ export function findMatches(
 export function findMatchesWithDebug(
   query: string,
   index: Index,
-  filter?: (card: Searchable) => boolean,
+  filter: (card: Searchable) => boolean = () => true,
   limit: number = DEFAULT_RESULTS_LIMIT,
 ): { results: Searchable[]; debug: SearchDebugInfo }
 {
@@ -113,7 +113,7 @@ export function findMatchesWithDebug(
   const resultSet = new Set<number>()
   const append = (card: Searchable) => {
     const key = card.id
-    if (resultSet.has(key) || results.length >= limit) {
+    if (resultSet.has(key) || results.length >= limit || !filter(card)) {
       return
     }
     resultSet.add(key)
@@ -126,9 +126,7 @@ export function findMatchesWithDebug(
   const exactStart = performance.now()
   const exactMatches = exact.get(queryNorm) ?? []
   for (const card of exactMatches) {
-    if (!filter || filter(card)) {
-      append(card)
-    }
+    append(card)
   }
   debug.exactTime = performance.now() - exactStart
 
@@ -157,7 +155,7 @@ export function findMatchesWithDebug(
 
   // 4. Fuzzy matching.
   if (resultSet.size < limit) {
-    fuzzyMatching(query, index, resultSet, append, debug, limit)
+    fuzzyMatching(query, index, resultSet, append, filter, debug, limit)
   }
 
   // 5. N-gram matches for partial substring matches.
@@ -186,6 +184,7 @@ function fuzzyMatching(
   index: Index,
   resultSet: Set<number>,
   append: (card: Searchable) => void,
+  filter: (card: Searchable) => boolean,
   debug: SearchDebugInfo,
   limit: number,
 ) {
@@ -193,7 +192,6 @@ function fuzzyMatching(
   const queryWords = tokeniseOrdered(query)
 
   const resultsNeeded = limit - resultSet.size
-  let potentialCards = 0
 
   /** Cards that only groups of joined query words found. @see MAX_NEW_GROUP_CARDS */
   let newGroupCards = 0
@@ -236,7 +234,8 @@ function fuzzyMatching(
    * Claims the query positions of a group of joined query words for a card, so that a card is only scored by one group
    * for each query word. Returns false if the card is already a result, a group already claimed any of the positions,
    * the card's single-word matches for those positions already score at least as well as the group would,
-   * or the card isn't a candidate yet and groups have already added as many cards as they may (MAX_NEW_GROUP_CARDS).
+   * the filter rejects the card, or the card isn't a candidate yet and groups have already added as many cards as they
+   * may (MAX_NEW_GROUP_CARDS).
    *
    * The single-word stages often find a weaker reading of the same words first, e.g. "minefield" as a prefix of
    * "minefieldriller". When the group scores better, it replaces those single-word scores rather than adding to them,
@@ -255,6 +254,10 @@ function fuzzyMatching(
 
     const isNewCard = !fuzzyResults.has(card.id)
     if (isNewCard && newGroupCards >= MAX_NEW_GROUP_CARDS) {
+      return false
+    }
+    // Check this before counting new cards, so that unwanted ones don't use up the few that groups may add.
+    if (!filter(card)) {
       return false
     }
 
@@ -282,7 +285,6 @@ function fuzzyMatching(
       queryWordToCardsMatchedByGroup[position].add(card.id)
     }
     if (isNewCard) {
-      potentialCards += 1
       newGroupCards += 1
     }
     return true
@@ -305,7 +307,11 @@ function fuzzyMatching(
       }
       cardsFromQueryWord.add(card.id)
 
-      potentialCards += 1
+      // Check candidates as they are found, not only when they become results. Collecting stops once there are enough,
+      // so unwanted cards would take the place of wanted ones.
+      if (!filter(card)) {
+        continue
+      }
 
       const scores = getOrCreateFuzzyScores(card)
       recordWordMatch(scores, queryWordIndex, queryWord)
@@ -319,7 +325,7 @@ function fuzzyMatching(
    * (That would just increase the amount of cards we need to sort.)
    * We just want scoring info for sorting the cards we already have.
    */
-  let noNewCards = potentialCards >= resultsNeeded
+  let noNewCards = fuzzyResults.size >= resultsNeeded
 
   // 3.2 Prefix matches from the cached trie.
   const trieStart = performance.now()
@@ -343,9 +349,10 @@ function fuzzyMatching(
         if (noNewCards && !fuzzyResults.has(card.id)) {
           continue
         }
+        if (!filter(card)) {
+          continue
+        }
         cardsFromQueryWord.add(card.id)
-
-        potentialCards += 1
 
         const scores = getOrCreateFuzzyScores(card)
         recordWordMatch(scores, queryWordIndex, word)
@@ -355,7 +362,7 @@ function fuzzyMatching(
   }
   debug.trieTime = performance.now() - trieStart
 
-  noNewCards = potentialCards >= resultsNeeded
+  noNewCards = fuzzyResults.size >= resultsNeeded
 
   // 3.3 Fuzzy matches from the BK-tree for words that are similar to the query words.
   const bkTreeStart = performance.now()
@@ -379,9 +386,10 @@ function fuzzyMatching(
         if (noNewCards && !fuzzyResults.has(card.id)) {
           continue
         }
+        if (!filter(card)) {
+          continue
+        }
         cardsFromQueryWord.add(card.id)
-
-        potentialCards += 1
 
         const scores = getOrCreateFuzzyScores(card)
         recordWordMatch(scores, queryWordIndex, word)

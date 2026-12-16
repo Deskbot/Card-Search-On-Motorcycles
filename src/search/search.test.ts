@@ -1,5 +1,6 @@
 import { assert, assertEquals, assertNotEquals } from "@std/assert"
 import { defaultFetchIndexSources, loadCardIndex } from "../cache/cache.ts"
+import { MAX_NEW_GROUP_CARDS } from "../config.ts"
 import { Index } from "../indexer/indexing.ts"
 import { CACHE_MAX_AGE, CLI_ADDITIONAL_WORDS_CACHE_FILE, CLI_CACHE_FILE } from "../testing-config.ts"
 import { debugInfoToString, findMatchesWithDebug } from "./search.ts"
@@ -29,8 +30,12 @@ function loadTestIndex(): Promise<Index> {
 /**
  * @param limit The most results to return. Defaults to the search's own limit.
  */
-async function getMatches(query: string, limit?: number): Promise<Searchable[]> {
-  const matches = findMatchesWithDebug(query, await loadTestIndex(), undefined, limit)
+async function getMatches(
+  query: string,
+  filter?: (card: Searchable) => boolean,
+  limit?: number,
+): Promise<Searchable[]> {
+  const matches = findMatchesWithDebug(query, await loadTestIndex(), filter, limit)
 
   if (debug) {
     console.info("Debug Info:", matches.debug.query)
@@ -368,7 +373,7 @@ Deno.test(async function findMatches_wordInsideOtherWordsWithHigherLimit_findsTh
   // Given names that contain "kuriboh" as part of a word, such as "Linkuriboh" and "Junkuriboh",
   // when searching for "kuriboh" with room for more than the default 8 results,
   // then those names are found too.
-  const resultNames = (await getMatches("kuriboh", 40)).map((card) => card.name)
+  const resultNames = (await getMatches("kuriboh", undefined, 40)).map((card) => card.name)
   assert(resultNames.includes("Linkuriboh"), "Linkuriboh not found")
   assert(resultNames.includes("Junkuriboh"), "Junkuriboh not found")
 })
@@ -408,4 +413,49 @@ Deno.test(async function repeated_word_whole_whole() {
 Deno.test(async function custom_cydra() {
   const results = await getMatches("cydra")
   assertEquals(results[0].name, "Cyber Dragon")
+})
+
+// Each of these queries finds its card at a different stage of the search.
+for (const [stage, query, name] of [
+  ["exactName", "dark magician", "Dark Magician"],
+  ["abbreviation", "cydra", "Cyber Dragon"],
+  ["initials", "redmd", "Red-Eyes Darkness Metal Dragon"],
+  ["wholeWord", "ryko", "Ryko, Lightsworn Hunter"],
+  ["prefix", "misce", "Miscellaneousaurus"],
+  ["typo", "card troper", "Card Trooper"],
+  ["ngrams", "nterpl", "Interplanetarypurplythorny Beast"],
+]) {
+  Deno.test(`findMatches_filterRejectsCardFoundBy_${stage}_leavesItOut`, async () => {
+    // Given the search finds the card when there is no filter
+    const unfiltered = await getMatches(query)
+    assert(unfiltered.some((card) => card.name === name), `${name} should be found without a filter`)
+
+    // When the filter rejects that card, then it isn't found
+    const filtered = await getMatches(query, (card) => card.name !== name)
+    assert(filtered.every((card) => card.name !== name), `${name} should have been filtered out`)
+  })
+}
+
+Deno.test(async function findMatches_filterRejectsBetterMatches_stillFillsResults() {
+  // Given far more cards have the whole word "dark" than are shown, and "Darklord" cards only match it as a prefix,
+  // when the filter only accepts Darklord cards,
+  // then the rejected cards don't use up the room for candidates, and the results are all Darklord cards.
+  const results = await getMatches("dark", (card) => card.name.startsWith("Darklord"))
+  assertEquals(results.length, 8)
+  assert(results.every((card) => card.name.startsWith("Darklord")))
+})
+
+Deno.test(async function findMatches_filterRejectsJoinedWordMatches_findsOtherJoinedWordMatches() {
+  // Given a stray space, so that Darklord cards are only found by joining the typed words,
+  // and only a few cards may be added that way
+  const isDarklord = (card: Searchable) => "darklord" in card.wordSpans
+  const unfiltered = (await getMatches("d arklord")).filter(isDarklord)
+  assertEquals(unfiltered.length, MAX_NEW_GROUP_CARDS)
+
+  // When the filter rejects the ones that were added,
+  // then they don't use up the allowance, and other Darklord cards are added instead
+  const rejectedIds = new Set(unfiltered.map((card) => card.id))
+  const filtered = (await getMatches("d arklord", (card) => !rejectedIds.has(card.id))).filter(isDarklord)
+  assertEquals(filtered.length, MAX_NEW_GROUP_CARDS)
+  assert(filtered.every((card) => !rejectedIds.has(card.id)))
 })
