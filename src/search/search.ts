@@ -777,7 +777,13 @@ function fuzzySort(
       return aLengthDiff - bLengthDiff
     }
 
-    // Otherwise sort alphabetically.
+    // Otherwise sort by length
+    const lengthDiff = a.card.name.length - b.card.name.length
+    if (lengthDiff !== 0) {
+      return lengthDiff
+    }
+
+    // Then alphabetically
     return a.card.name.localeCompare(b.card.name)
   })
 
