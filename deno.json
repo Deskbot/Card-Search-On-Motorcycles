@@ -1,6 +1,6 @@
 {
   "name": "@thomas-richards/card-search-on-motorcycles",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "compilerOptions": {
     "lib": ["deno.worker"]
   },
