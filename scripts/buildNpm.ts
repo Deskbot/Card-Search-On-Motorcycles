@@ -41,7 +41,10 @@ await build({
   // disable CommonJS output
   scriptModule: false,
 
-  shims: {},
+  shims: {
+    // The cache entry point uses Deno file APIs.
+    deno: true,
+  },
 
   // Don't output test files
   test: false,

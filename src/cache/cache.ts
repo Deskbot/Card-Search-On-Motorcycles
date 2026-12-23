@@ -254,21 +254,19 @@ export async function writeIndexCache(filePath: string, cache: IndexFile): Promi
 
 export async function writeIndexCacheGzip(filePath: string, cache: IndexFile): Promise<void> {
   await ensureParentDir(filePath)
-  const bytes = new TextEncoder().encode(JSON.stringify(cache))
-  const stream = new CompressionStream("gzip")
-  const writer = stream.writable.getWriter()
+  const json = new Blob([JSON.stringify(cache)])
 
-  const writeGzipPromise = writer.write(bytes)
-  const writeFilePromise = Deno.writeFile(filePath, stream.readable)
-
-  await writer.close()
-  await writeGzipPromise
-  await writeFilePromise
+  // Compress in memory, then write the bytes. Passing the stream straight to Deno.writeFile doesn't type check under
+  // dnt's Node shim, whose streams have Node's types rather than the DOM's.
+  const gzipped = json.stream().pipeThrough(new CompressionStream("gzip"))
+  const bytes = new Uint8Array(await new Response(gzipped).arrayBuffer())
+  await Deno.writeFile(filePath, bytes)
 }
 
 export async function readFile(filePath: string): Promise<ReadableStream<Uint8Array<ArrayBuffer>>> {
   const file = await Deno.open(filePath)
-  return file.readable
+  // Under dnt's Node shim this is Node's global ReadableStream, which has different types but is the same at runtime
+  return file.readable as ReadableStream<Uint8Array<ArrayBuffer>>
 }
 
 function isExpired(mtime: Date, maxAgeMs = DEFAULT_CACHE_MAX_AGE_MS): boolean {
